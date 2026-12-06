@@ -1,0 +1,2 @@
+[alias]
+dist = ["run", "--quiet", "--locked", "--target-dir", "target/dist-driver", "--manifest-path", "packaging/cargo-dist/Cargo.toml", "--"]

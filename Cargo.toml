@@ -2,21 +2,21 @@
 name = "cargo-ui"
 version = "0.3.3"
 authors = ["Slint Developers <info@slint-ui.com>"]
-edition = "2021"
+edition = "2024"
+rust-version = "1.96"
 build = "build.rs"
 license = "GPL-3.0-only"
-description = "GUI for cargo"
+description = "A native workspace for building and managing Rust projects with Cargo"
 categories = ["development-tools::cargo-plugins"]
 keywords = ["cargo", "ui", "gui"]
 repository = "https://github.com/slint-ui/cargo-ui"
-resolver = "2"
 
 [features]
-slint-backend-default = ["slint/backend-default", "slint/renderer-femtovg"]
+slint-backend-default = ["slint/backend-winit", "slint/renderer-femtovg", "slint/renderer-software", "slint/accessibility"]
 slint-backend-qt = ["slint/backend-qt"]
-slint-backend-gl-all = ["slint/backend-winit", "slint/renderer-winit-femtovg"]
-slint-backend-gl-wayland = ["slint/backend-winit-wayland", "slint/renderer-winit-femtovg"]
-slint-backend-gl-x11 = ["slint/backend-winit-x11", "slint/renderer-winit-femtovg"]
+slint-backend-gl-all = ["slint/backend-winit", "slint/renderer-femtovg"]
+slint-backend-gl-wayland = ["slint/backend-winit-wayland", "slint/renderer-femtovg"]
+slint-backend-gl-x11 = ["slint/backend-winit-x11", "slint/renderer-femtovg"]
 
 default = ["slint-backend-default"]
 
@@ -28,17 +28,33 @@ dunce = "1.0"
 futures = "0.3"
 itertools = "0.14"
 open = "5.3"
-reqwest = { version = "0.12", default-features = false, features = [ "rustls-tls", "json", "gzip" ] }
-rfd = { version = "0.17", default-features = false, features = [ "xdg-portal" ] }
-serde = "1.0"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "query", "gzip"] }
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 shlex = "1.3"
-slint = { version = "1.15", default-features = false, features = [ "compat-1-2" ] }
-tokio = { version = "1.51", features= ["full"] }
-toml_edit = "0.25"
+slint = { version = "1.19.1", default-features = false, features = ["compat-1-18"] }
+sys-locale = "0.3"
+tokio = { version = "1.51", features = ["rt-multi-thread", "macros", "io-util", "process", "sync", "time"] }
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.31", features = ["signal", "process"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tempfile = "3"
+
+[dev-dependencies]
+tempfile = "3"
 
 [build-dependencies]
-slint-build = { version = "1.15" }
+rspolib = "0.1.2"
+slint-build = "1.19.1"
+
+[target.'cfg(any(windows, target_os = "macos"))'.build-dependencies]
+resvg = { version = "0.49", default-features = false }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
 
 [profile.release]
 lto = true
@@ -46,6 +62,3 @@ strip = true
 opt-level = 3
 panic = "abort"
 codegen-units = 1
-
-[profile.dev]
-opt-level = 1

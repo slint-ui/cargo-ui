@@ -1,88 +1,88 @@
-# A GUI for Cargo
+# Cargo UI
 
-[![Build Status](https://github.com/slint-ui/cargo-ui/workflows/Rust/badge.svg)](https://github.com/slint-ui/cargo-ui/actions)
-[![dependency status](https://deps.rs/repo/github/slint-ui/cargo-ui/status.svg)](https://deps.rs/repo/github/slint-ui/cargo-ui)
+[Documentation en français](README.fr.md)
 
-This is a project to make a GUI for cargo, built using [Slint](https://github.com/slint-ui/slint):
+Cargo UI is a desktop interface for Cargo, built with Rust and [Slint](https://slint.dev/). It uses the Cargo installed on your computer to work with Rust projects, dependencies, and tools. The interface supports English and French.
 
-## Screnshots
+![Cargo UI project tab](screenshots/main.png)
 
-| ![Screenshot main](screenshots/main.png) | ![Screenshot Dependency tree](screenshots/deptree.png) | ![Screenshot install](screenshots/cargo_install.png) |
-| ---- | ---- | ---- | 
+## Install and open a project
 
-
-## Installation
-
-Cargo UI can be installed from crates.io:
-
-```sh
-cargo install cargo-ui
-```
-
-Alternatively, you can download one of our pre-built binaries for Linux or Windows:
-
-1. Open <https://github.com/slint-ui/cargo-ui/releases>
-2. Click on the latest release
-3. From "Assets" download either `cargo-ui-linux.tar.gz` for a Linux x86-64 binary
-   or `cargo-ui-windows.zip` for a Windows x86-64 binary.
-4. Uncompress the downloaded archive and run `cargo-ui`/`cargo-ui.exe` or place the
-   uncompressed directory into your `PATH`.
-
-## Usage
+Install the published version with `cargo install cargo-ui`, or download a binary from [GitHub Releases](https://github.com/slint-ui/cargo-ui/releases). To try the version from this repository, follow the build instructions below.
 
 ```sh
 cargo ui
+cargo ui --manifest-path ./my-project/Cargo.toml
 ```
 
-## Prerequisites
+You can also launch `cargo-ui` directly and use **Open project** to select a `Cargo.toml` file. To get started from scratch, select **New project**, choose a parent directory and project name, then select **Execute**. When Cargo finishes, open the new project and select **Run**.
 
-In addition to a working cargo and Rust installation, a few other tools or libraries are needed:
+The **Project** tab lets you build, check, run, and test the selected package. Use **Settings** to choose a target, a build profile, or Cargo features. The **Dependencies** tab shows the resolved dependency tree and offers edits for direct dependencies that can be identified in the manifest.
 
-Linux:
+## Commands, tools, and toolchains
 
- * fontconfig library (`libfontconfig-dev` on debian based distributions)
- * xcb library (`libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev` on debian based distributions)
+The **Commands** tab lists commands reported by `cargo --list` in the selected working directory, including aliases and installed extensions. The forms are generated from each command’s help output. Publishing defaults to a dry run. For options the form cannot represent, enter one literal argument per line in advanced mode.
 
-Windows:
+The command log shows progress and accepts input. For programs that need a full terminal, use **Interactive terminal** in the advanced options. Cargo and extension output is shown in its original language.
 
- * A working C compiler (such as MSVC)
+| Dependencies | Commands |
+| --- | --- |
+| ![Dependency tree](screenshots/deptree.png) | ![Cargo commands](screenshots/commands.png) |
 
-macOS:
- *  "Xcode Command Line Tools" need to be installed: `xcode-select --install`
+**Tools** searches crates.io and manages executables installed by Cargo. **Rust versions** lists the toolchains known to rustup and shows which toolchain is active in the startup directory.
 
+![Installed tools](screenshots/cargo_install.png)
 
-**For the native style**:  (optional)
- * The native style requires Qt >= 5.15, see <https://github.com/slint-ui/slint/blob/master/docs/install_qt.md>.
-   If Qt is not present while building, the *fluent* style will be used as a fallback.
+## Build from source
 
-## Vision
+Use a current stable Rust toolchain. On Debian or Ubuntu, install the build dependencies with:
 
-Some ideas for features:
+```sh
+sudo apt install build-essential cmake pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev
+```
 
- - [x] Choose the binary to run or the lib to build or the test to run
- - [x] Display the errors in a nice way
- - [x] Select the debug or release mode
- - [ ] Select the toolchain (nightly, stable, ...)
- - [ ] Maybe integrate with rustup to update the toolchain or install new one
- - [x] See the dependencies as an expendable tree
- - [ ] Show duplicated dependencies
- - [x] Show outdated dependencies, with button to easily update
- - [x] Ability to easily add dependency (by searching the crates.io index)
- - [ ] Edit features of dependencies from a list.
- - [ ] Show asm, llvm-ir, ...
- - [ ] Show build progress and be able to cancel the build
- - [ ] Edit other metadata of the the Cargo.toml (edition, author, ...)
- - [ ] Manage workspaces and do batch edit of the metadata on all members
- - [ ] Have a "playground" tab which allow to easily try rust code
- - [ ] A publish tab which publishes all the crates in the workspace in the right order
- - [ ] Double-click on a `Cargo.toml` file would also run cargo-ui.
- - [ ] ...
+On Windows, use the Rust MSVC toolchain and the Visual Studio C++ build tools. On macOS, install the Xcode command line tools. Linux builds support Wayland and X11. The native file picker uses the desktop portal.
 
-## License
+```sh
+cargo +stable build --release --locked
+cargo +stable run --locked -- ../my-project
+cargo +stable install --locked --path .
+```
 
-The source code of Cargo UI is available under the terms of both the MIT license
-and the Apache License (Version 2.0).
-(See [LICENSE-APACHE](LICENSE-APACHE) and [LICENSE-MIT](LICENSE-MIT) for details.)
+The desktop binary is `target/release/cargo-ui` or `target/release/cargo-ui.exe` on Windows.
 
-However, because of the use of GPL dependencies, cargo-ui, as a whole, is licensed
-under the terms of the GPLv3 (See [LICENSE-GPL](LICENSE-GPL))
+## Build native packages
+
+From a Git checkout, install Python 3.11 or newer and the tools for your platform. Then run:
+
+```sh
+cargo install cargo-about --version 0.9.3 --locked --features cli
+cargo dist
+```
+
+`cargo dist` builds the release executable and writes the native package to `dist/`. Packages include the application icon, metadata, and licenses. Use `--format` to select a format explicitly, and `--out-dir` to change the destination.
+
+| Build platform | Format | Packaging tools |
+| --- | --- | --- |
+| Debian and Ubuntu | `deb` · `.deb` | `dpkg-dev` and `dpkg` |
+| Fedora | `rpm` · `.rpm` | `rpm-build` |
+| Arch and Manjaro | `arch` · `.pkg.tar.zst` | `base-devel`, run as a regular user |
+| macOS Intel and Apple Silicon | `dmg` · `.app` in a `.dmg` | Apple’s `iconutil`, `codesign`, and `hdiutil` |
+| Windows x64 | `nsis` · `.exe` installer | NSIS, Windows SDK, and Visual Studio C++ tools |
+| FreeBSD | `freebsd` · `.pkg` | `pkg`, `cmake`, `pkgconf`, and graphics libraries |
+
+The [packaging workflow](.github/workflows/build_binary.yaml) runs the native builds on relevant pull requests, version tags, and manual runs. The resulting packages are available as workflow artifacts. The Windows installer is unsigned and the macOS app has an ad hoc signature and is not notarized. Rust and Cargo are installed separately, for example via [rustup](https://rustup.rs/).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Before opening a pull request, run:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+## Licenses
+
+Source contributions are available under the [MIT](LICENSE-MIT) and [Apache-2.0](LICENSE-APACHE) licenses. The complete application is distributed under [GPLv3](LICENSE-GPL). The [Inter](ui/fonts/OFL.txt) and [IBM Plex Mono](ui/fonts/IBMPlexMono-OFL.txt) fonts use the SIL Open Font License.

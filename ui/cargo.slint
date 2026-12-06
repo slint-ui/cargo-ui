@@ -2,491 +2,355 @@
  * SPDX-License-Identifier: MIT OR Apache-2.0
  */
 
-import {
-    ComboBox, VerticalBox, HorizontalBox, GridBox, Button,
-    LineEdit, ListView, GroupBox, CheckBox
-} from "std-widgets.slint";
-
+import { ComboBox, LineEdit, ListView, ScrollView, CheckBox } from "std-widgets.slint";
+import { Catalog } from "catalog.slint";
 import { CratesCompletionData } from "crates_completion.slint";
+import { Ink, Heading, Caption, Panel, Pressable, StudioButton } from "studio.slint";
 
-export struct Diag  {
-    short: string,
-    expanded: string,
-    level: int, // 0 = other, 1 = error, 2 = warning, 3 = note
-
+export struct Diag { short: string, expanded: string, level: int }
+export struct Action { command: string, package: string, profile: string, extra: string, arguments: string }
+export struct Feature { name: string, enabled: bool, enabled-by-default: bool }
+export struct DependencyNode {
+    crate-name: string, version: string, duplicated: bool, outdated: bool,
+    dep-kind: string, indentation: int, has-children: bool, open: bool, parent-package: string,
 }
 
-export struct Action  {
-    command: string,
-    package: string,
-    profile: string,
-    extra: string, // bin or test name
-    arguments: string,
+export global DependencyData {
+    in-out property <[DependencyNode]> model;
+    in-out property <string> tree-status;
+    in-out property <bool> package-selected;
+    callback request-upgrade(string, string, string);
+    callback remove(string, string, string);
+    callback add-dependency(string, string);
 }
 
-component Pane inherits Rectangle {
-    // capture all clicks
-    TouchArea {}
-}
-
-export component BuildingPane inherits Pane {
-    callback cancel <=> cancel_btn.clicked;
-    callback back <=> back_btn.clicked;
-    in-out property <bool> is-building;
-    in-out property status <=> status_text.text;
-    in-out property <[Diag]> diagnostics;
-
-    VerticalBox {
-        status_text := Text { }
-
-        ListView {
-            viewport_width: self.width;
-            for diagnostic in root.diagnostics : ta := TouchArea {
-                property<bool> expanded;
-                clicked => { self.expanded = !self.expanded }
-                enabled: diagnostic.expanded != "";
-                animate height { duration: 150ms; easing: ease; }
-                height: b.preferred_height;
-                b := HorizontalBox {
-                    if (ta.enabled) : Text {
-                        text: !expanded ? "▶": "▼";
-                    }
-                    Text {
-                        horizontal_stretch: 1;
-                        property <string> level_txt;
-                        text: !expanded ? (self.level_txt + diagnostic.short) : diagnostic.expanded;
-                        wrap: word_wrap;
-
-                        states [
-                            error when diagnostic.level == 1: {
-                                color: #a44;
-                                level_txt: "error: ";
-                            }
-                            warning when diagnostic.level == 2: {
-                                color: #aa4;
-                                level_txt: "warning: ";
-                            }
-                            info when diagnostic.level == 3: {
-                                color: #44a;
-                                level_txt: "info: ";
-                            }
-                        ]
-                    }
-                }
+component CommandCard inherits Pressable {
+    in property <string> title;
+    in property <string> command;
+    in property <string> result;
+    in property <string> explanation;
+    in property <image> icon;
+    in property <color> glyph;
+    accessible-label: root.title + " (cargo " + root.command + ")";
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+    Panel {
+        background: root.hovered && root.enabled ? #f6f9ff : Ink.card;
+        border-color: root.has-focus || (root.hovered && root.enabled) ? root.glyph : Ink.line;
+        border-width: root.has-focus ? 2px : 1px;
+        HorizontalLayout {
+            padding-left: 14px; padding-right: 14px; spacing: 12px;
+            Rectangle { width: 35px; Rectangle {
+                y: (parent.height - self.height)/2; width: 35px; height: 35px; border-radius: 8px; background: Ink.tint;
+                Image { x: 8px; y: 8px; width: 19px; height: 19px; source: root.icon; colorize: Ink.accent; }
+            } }
+            VerticalLayout {
+                alignment: center; horizontal-stretch: 1; spacing: 2px;
+                Text { text: root.title; font-size: 15px; font-weight: 650; color: Ink.text; overflow: elide; }
+                Caption { text: root.result != "" ? root.result : root.explanation; }
             }
-        }
-        HorizontalBox {
-            alignment: space_between;
-            cancel_btn := Button {
-                enabled: root.is-building;
-                text: "❌ Cancel";
-                height: self.min_height;
-            }
-            back_btn := Button {
-                enabled: !root.is-building;
-                text: "🔙 Back";
-                height: self.min_height;
-            }
-
+            Caption { text: "›"; color: Ink.accent; font-size: 18px; }
         }
     }
 }
 
-export struct DependencyNode  {
-    crate_name: string,
-    version: string,
-    duplicated: bool,
-    outdated: bool,
-    dep_kind: string,
-    indentation: int,
-    has_children: bool,
-    open: bool,
-    parent_package: string,
+component Choice inherits Pressable {
+    in property <string> text;
+    in property <bool> selected;
+    accessible-label: root.text;
+    horizontal-stretch: 1;
+    Rectangle {
+        border-radius: 5px;
+        border-color: root.has-focus ? Ink.accent : #cbd9ee;
+        border-width: root.selected || root.has-focus ? 1px : 0px;
+        background: root.selected ? Ink.card : root.hovered ? #e1eaff : transparent;
+        Text { text: root.text; color: root.selected ? Ink.text : Ink.muted; font-size: 12px; font-weight: root.selected ? 650 : 450; horizontal-alignment: center; vertical-alignment: center; }
+    }
 }
 
-export global DependencyData  {
-    in-out property <[DependencyNode]> model;
-    // the parameter is the parent_package and the crate_name, and the dependency type
-    callback request_upgrade(string, string, string);
-    // the parameter is the parent_package and the crate_name, and the dependency type
-    callback remove(string, string, string);
-    // crate name, and dependency type
-    callback add_dependency(string, string);
-    // whether the "add dependency" field should be enabled
-    in-out property <bool> package-selected : true;
-}
-
-component DepTreePane inherits Pane {
-    callback back <=> back_btn.clicked;
-
-    in-out property <[DependencyNode]> model: DependencyData.model;
-    in-out property <bool> completion_shown;
-
-    GridBox {
-        Row {
-            Rectangle {
-                z: 1; // put on top because of the completion
+component DepTreePane inherits Rectangle {
+    private property <bool> suggest;
+    function add() {
+        if query.text != "" && DependencyData.package-selected {
+            DependencyData.add-dependency(query.text, "");
+            query.text = "";
+            root.suggest = false;
+        }
+    }
+    VerticalLayout {
+        spacing: 14px;
+        Heading { text: @tr("Dependencies"); height: 40px; }
+        HorizontalLayout {
+            spacing: 8px; height: 36px;
+            query := LineEdit {
                 horizontal-stretch: 1;
-                install-le := LineEdit {
-                    width: 100%;
-                    enabled: DependencyData.package-selected;
-                    placeholder-text: DependencyData.package-selected ? "Dependency to add" : "Select a package to add a dependency";
-                    accepted(text) => {
-                        DependencyData.add-dependency(install-le.text, "");
-                        self.text = "";
-                        root.completion_shown = false;
-                    }
-                    edited => {
-                        CratesCompletionData.update_completion(self.text);
-                        root.completion_shown = self.text != "";
+                enabled: DependencyData.package-selected;
+                placeholder-text: self.enabled ? @tr("Library name, for example serde") : @tr("Choose a package in the Project tab");
+                accepted => { root.add(); }
+                edited => {
+                    CratesCompletionData.update-completion(self.text);
+                    root.suggest = self.text != "";
+                }
+            }
+            StudioButton { text: @tr("Add"); primary: true; enabled: query.enabled && query.text != ""; clicked => { root.add(); } }
+        }
+        if root.suggest && CratesCompletionData.completions.length > 0: Panel {
+            height: min(120px, CratesCompletionData.completions.length * 30px + 8px);
+            ListView {
+                y: 4px; height: parent.height - 8px;
+                for item in CratesCompletionData.completions: Pressable {
+                    height: 30px; accessible-label: item;
+                    clicked => { query.text = item; root.suggest = false; }
+                    Rectangle {
+                        background: parent.hovered || parent.has-focus ? #eef4ff : transparent;
+                        Caption { x: 14px; width: parent.width - 28px; text: item; color: Ink.text; }
                     }
                 }
-                if root.completion_shown && CratesCompletionData.completions.length > 0 : Rectangle {
-                    background: white;
-                    y: parent.height + 6px;
-                    height: min(root.height - install-le.y - install-le.height - 12px, inner_layout.preferred-height);
-                    drop-shadow-color: #8888;
-                    drop-shadow-offset-x: 1px;
-                    drop-shadow-offset-y: 1px;
-                    drop-shadow-blur: 5px;
-                    border-radius: 5px;
-                    clip: true;
-                    inner_layout := VerticalBox {
-                        width: 100%;
-                        alignment: end;
-                        for crate in CratesCompletionData.completions: Rectangle {
-                            background: inner-touch.has-hover ? lightgray : transparent;
-                            height: inner_text.height;
-                            inner_text := Text {
-                                y:0;
-                                width: 100%;
-                                text: crate;
-                                color: black;
-                                overflow: elide;
+            }
+        }
+        if DependencyData.tree-status != "": Text { color: Ink.muted; font-size: 13px; wrap: word-wrap; text: DependencyData.tree-status; }
+        Panel {
+            vertical-stretch: 1; clip: true;
+            VerticalLayout {
+                padding: 12px;
+                ListView {
+                    for dep in DependencyData.model: Rectangle {
+                        height: 42px;
+                        Rectangle { y: parent.height - 1px; height: 1px; background: #eef1f7; }
+                        HorizontalLayout {
+                            padding-left: min(dep.indentation * 15px, root.width / 4); spacing: 8px;
+                            Pressable {
+                                width: 26px; height: 30px;
+                                enabled: dep.has-children; accessible-label: dep.open ? @tr("Collapse ") + dep.crate-name : @tr("Expand ") + dep.crate-name;
+                                clicked => { dep.open = !dep.open; }
+                                Rectangle { border-radius: 4px; background: parent.has-focus || parent.hovered ? #edf0e7 : transparent;
+                                    if dep.has-children: Image { x: 6px; y: 8px; width: 14px; height: 14px; source: @image-url("icons/chevron.svg"); colorize: Ink.muted; transform-rotation: dep.open ? 90deg : 0deg; }
+                                }
                             }
-                            inner_touch := TouchArea {
-                                clicked => {
-                                    install-le.text = crate;
-                                    root.completion_shown = false;
+                            Text { text: dep.crate-name; color: Ink.text; font-weight: dep.indentation == 0 ? 700 : 550; font-size: 14px; vertical-alignment: center; overflow: elide; }
+                            Caption { text: dep.version; font-family: Ink.mono; color: dep.outdated ? #975600 : Ink.muted; }
+                            if dep.dep-kind != "": Caption { text: dep.dep-kind; }
+                            if dep.duplicated: Caption { text: @tr("already shown"); }
+                            Rectangle { horizontal-stretch: 1; }
+                            if dep.indentation == 1 && dep.parent-package != "" && dep.outdated: StudioButton {
+                                text: @tr("Update"); height: 29px; clicked => { DependencyData.request-upgrade(dep.parent-package, dep.crate-name, dep.dep-kind); }
+                            }
+                            if dep.indentation == 1 && dep.parent-package != "": StudioButton {
+                                text: @tr("Remove"); height: 29px; clicked => { DependencyData.remove(dep.parent-package, dep.crate-name, dep.dep-kind); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component BuildingPane inherits Rectangle {
+    callback cancel;
+    callback back;
+    in property <bool> is-building;
+    in property <string> status;
+    in property <[Diag]> diagnostics;
+    VerticalLayout {
+        spacing: 14px;
+        HorizontalLayout {
+            height: 40px; spacing: 10px;
+            Heading { text: @tr("Command output"); horizontal-stretch: 1; }
+            if root.is-building: StudioButton { text: @tr("Stop"); clicked => { root.cancel(); } }
+            if !root.is-building: StudioButton { text: Catalog.next-manifest != "" ? @tr("Open new project") : @tr("Back"); icon: @image-url("icons/back.svg"); clicked => { root.back(); } }
+        }
+        Rectangle {
+            vertical-stretch: 1; background: #f7f9fd; border-width: 1px; border-color: Ink.line; border-radius: 12px;
+            VerticalLayout {
+                padding: 18px; spacing: 12px;
+                HorizontalLayout {
+                    height: 24px; spacing: 10px;
+                    Image { source: @image-url("icons/terminal.svg"); colorize: #2454d6; width: 20px; height: 20px; }
+                    Text { text: root.status; color: #24375a; font-family: Ink.mono; font-size: 13px; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                }
+                Rectangle { height: 1px; background: #dce4f0; }
+                ListView {
+                    for diag in root.diagnostics: row := Pressable {
+                        private property <bool> expanded;
+                        height: msg.preferred-height + 12px;
+                        accessible-label: diag.short;
+                        clicked => { if diag.expanded != "" { self.expanded = !self.expanded; } }
+                        Rectangle {
+                            background: row.has-focus ? #e6efff : transparent;
+                            msg := Text {
+                                x: 6px; y: 6px; width: parent.width - 12px;
+                                text: (diag.expanded != "" ? (row.expanded ? "−  " : "+  ") : "") + (row.expanded ? diag.expanded : diag.short);
+                                font-family: Ink.mono; font-size: 13px; wrap: word-wrap;
+                                color: diag.level == 1 ? #ac342e : diag.level == 2 ? #835400 : diag.level == 3 ? #2454a0 : #203350;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if root.is-building: HorizontalLayout {
+            height: 36px; spacing: 8px;
+            response := LineEdit { horizontal-stretch: 1; placeholder-text: @tr("Input to send to the program"); input-type: Catalog.matches(root.status, "login") ? password : text;
+                accepted(v) => { Catalog.send-input(v, false); self.text = ""; } }
+            StudioButton { text: @tr("Send"); clicked => { Catalog.send-input(response.text, false); response.text = ""; } }
+            StudioButton { text: @tr("Send EOF"); clicked => { Catalog.send-input("", true); } }
+        }
+    }
+}
+
+export component CargoView inherits Rectangle {
+    in-out property <string> workspace-name;
+    in-out property <string> workspace-description;
+    in-out property <string> workspace-version;
+    in-out property <string> workspace-edition;
+    in-out property <string> status: @tr("Opening project…");
+    in-out property <[string]> packages;
+    in-out property <bool> allow-package-selection;
+    in-out property <string> current-package;
+    in-out property <[string]> extra-run;
+    in-out property <[string]> extra-test;
+    callback action(Action);
+    callback cancel;
+    callback create-project;
+    callback browse-commands;
+    in-out property <bool> is-building;
+    in-out property <[Diag]> diagnostics;
+    in-out property <bool> workspace-valid;
+    in-out property <string> manifest-path;
+    in-out property <string> build-results;
+    in-out property <string> check-results;
+    callback reload-manifest(string);
+    callback show-open-dialog;
+    in-out property <bool> build-pane-visible;
+    in-out property <bool> has-features;
+    in-out property <[Feature]> package-features;
+    in-out property <bool> enable-default-features;
+    callback package-selected(string);
+    in property <bool> dependencies-shown;
+    private property <bool> show-features;
+    private property <bool> release;
+    private property <string> run-target: root.extra-run[0];
+    private property <string> test-target: root.extra-test[0];
+    private property <string> arguments;
+    changed extra-run => { root.run-target = root.extra-run[0]; }
+    changed extra-test => { root.test-target = root.extra-test[0]; }
+    function execute(command: string) {
+        root.build-pane-visible = true;
+        root.action({
+            command: command, package: root.current-package, profile: root.release ? "release" : "debug",
+            extra: command == "run" ? root.run-target : command == "test" ? root.test-target : "",
+            arguments: command == "run" ? root.arguments : "",
+        });
+    }
+    if root.dependencies-shown: DepTreePane { }
+    if !root.dependencies-shown: VerticalLayout {
+        spacing: 14px;
+        HorizontalLayout {
+            height: 43px; spacing: 8px;
+            Heading { text: @tr("Project"); horizontal-stretch: 1; }
+            StudioButton { text: @tr("New project"); clicked => { root.create-project(); } }
+            StudioButton { text: @tr("Open project"); primary: true; icon: @image-url("icons/folder.svg"); clicked => { root.show-open-dialog(); } }
+        }
+        ScrollView {
+            content-width: self.width - 12px;
+            contents := VerticalLayout {
+                spacing: 14px;
+                Panel {
+                    height: root.workspace-description != "" ? 102px : 86px; background: #f3f7ff; border-color: #d7e3ff;
+                    HorizontalLayout {
+                        padding-left: 19px; padding-right: 18px; spacing: 14px;
+                        Rectangle { width: 36px; Image { source: @image-url("icons/package.svg"); colorize: Ink.accent; width: 33px; height: 33px; y: (parent.height - self.height)/2; } }
+                        VerticalLayout {
+                            horizontal-stretch: 1; alignment: center; spacing: 4px;
+                            Text { text: root.workspace-valid ? root.workspace-name : @tr("Your first Rust project"); color: Ink.text; font-size: 23px; font-weight: 700; overflow: elide; }
+                            Text { text: root.workspace-valid ? root.workspace-description : @tr("Create a project or open an existing Cargo.toml file."); color: Ink.muted; font-size: 13px; wrap: word-wrap; overflow: elide; max-height: 34px; }
+                        }
+                        if root.workspace-valid && root.workspace-version != "": Caption { text: "v" + root.workspace-version; font-family: Ink.mono; color: Ink.accent; }
+                        if root.workspace-valid && root.workspace-edition != "": Caption { text: "Rust " + root.workspace-edition; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 16px;
+                    VerticalLayout {
+                        horizontal-stretch: 3; spacing: 10px; alignment: start;
+                        Heading { text: @tr("Project actions"); font-size: 19px; height: 27px; }
+                        CommandCard { height: 56px; title: @tr("Run"); explanation: @tr("Build and run the program"); command: "run"; icon: @image-url("icons/play.svg"); glyph: Ink.accent; enabled: root.workspace-valid && root.extra-run.length > 0; clicked => { root.execute("run"); } }
+                        CommandCard { height: 56px; title: @tr("Build"); explanation: @tr("Build a binary or library"); command: "build"; icon: @image-url("icons/build.svg"); glyph: Ink.accent; result: root.build-results; enabled: root.workspace-valid; clicked => { root.execute("build"); } }
+                        CommandCard { height: 56px; title: @tr("Check"); explanation: @tr("Find errors in the code"); command: "check"; icon: @image-url("icons/check.svg"); glyph: Ink.accent; result: root.check-results; enabled: root.workspace-valid; clicked => { root.execute("check"); } }
+                        CommandCard { height: 56px; title: @tr("Test"); explanation: @tr("Run the project’s tests"); command: "test"; icon: @image-url("icons/test.svg"); glyph: Ink.accent; enabled: root.workspace-valid; clicked => { root.execute("test"); } }
+                        StudioButton { text: @tr("All Cargo commands"); clicked => { root.browse-commands(); } }
+                        Panel {
+                            height: 71px;
+                            HorizontalLayout {
+                                padding-left: 15px; padding-right: 15px; spacing: 12px;
+                                Rectangle { width: 20px; Image { y: (parent.height - self.height)/2; width: 20px; height: 20px; source: @image-url("icons/folder.svg"); colorize: Ink.muted; } }
+                                VerticalLayout {
+                                    horizontal-stretch: 1; alignment: center; spacing: 3px;
+                                    Caption { text: @tr("Project file · Cargo.toml"); font-weight: 650; color: Ink.text; }
+                                    path := LineEdit { text: root.manifest-path; height: 30px; placeholder-text: @tr("Path to Cargo.toml"); accepted => { root.reload-manifest(self.text); } }
+                                }
+                                Rectangle { width: load-button.min-width; load-button := StudioButton { y: (parent.height - self.height)/2; text: @tr("Open"); enabled: path.text != ""; clicked => { root.reload-manifest(path.text); } } }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        width: min(300px, root.width * 0.39); spacing: 10px; alignment: start;
+                        Heading { text: @tr("Settings"); font-size: 20px; height: 29px; }
+                        Panel {
+                            height: max(250px, settings.preferred-height);
+                            settings := VerticalLayout {
+                                padding: 13px; spacing: 7px; alignment: start;
+                                Rectangle {
+                                    background: #edf2fb; height: 32px; border-radius: 6px;
+                                    HorizontalLayout {
+                                        padding: 3px; spacing: 2px;
+                                        Choice { text: @tr("Run settings"); selected: !root.show-features; clicked => { root.show-features = false; } }
+                                        Choice { text: @tr("Features"); selected: root.show-features; clicked => { root.show-features = true; } }
+                                    }
+                                }
+                                if !root.show-features: VerticalLayout {
+                                    spacing: 5px; alignment: start;
+                                    Caption { text: @tr("Build profile"); }
+                                    Rectangle { height: 32px; background: #edf2fb; border-radius: 6px;
+                                        HorizontalLayout { padding: 3px; spacing: 2px;
+                                            Choice { text: @tr("Development"); selected: !root.release; enabled: root.workspace-valid; clicked => { root.release = false; } }
+                                            Choice { text: @tr("Release"); selected: root.release; enabled: root.workspace-valid; clicked => { root.release = true; } }
+                                        }
+                                    }
+                                    if root.allow-package-selection: Caption { text: @tr("Project package"); }
+                                    if root.allow-package-selection: ComboBox {
+                                        height: 32px; model: root.packages; current-value <=> root.current-package;
+                                        selected(value) => { root.package-selected(value); }
+                                    }
+                                    Caption { text: @tr("Program to run"); }
+                                    if root.extra-run.length > 0: ComboBox { height: 32px; model: root.extra-run; current-value <=> root.run-target; }
+                                    if root.extra-run.length == 0: Caption { text: @tr("This package contains a library."); }
+                                    if root.extra-test.length > 1: Caption { text: @tr("Tests to run"); }
+                                    if root.extra-test.length > 1: ComboBox { height: 32px; model: root.extra-test; current-value <=> root.test-target; }
+                                    Caption { text: @tr("Program arguments"); }
+                                    LineEdit { height: 32px; text <=> root.arguments; placeholder-text: @tr("Optional, for example --version"); enabled: root.workspace-valid && root.extra-run.length > 0; }
+                                }
+                                if root.show-features: VerticalLayout {
+                                    spacing: 7px; alignment: start;
+                                    CheckBox { text: @tr("Default features"); checked <=> root.enable-default-features; enabled: root.workspace-valid; }
+                                    if !root.has-features: Caption { text: @tr("No optional features"); }
+                                    if root.has-features: ListView {
+                                        height: 150px;
+                                        for feature in root.package-features: CheckBox {
+                                            text: feature.name;
+                                            checked: feature.enabled || (feature.enabled-by-default && root.enable-default-features);
+                                            enabled: root.workspace-valid && !(feature.enabled-by-default && root.enable-default-features);
+                                            toggled => { feature.enabled = self.checked; }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
             }
-            Button {
-                text: "➕ Add";
-                clicked => {
-                    DependencyData.add-dependency(install-le.text, "");
-                    install-le.text = "";
-                    root.completion_shown = false;
-                }
-            }
-        }
-        ListView {
-            colspan: 2;
-            horizontal-stretch: 1;
-            for dep in root.model : HorizontalLayout {
-                width: self.preferred-width;
-                spacing: 5px;
-                Rectangle { width: dep.indentation * 20px; }
-                Text {
-                    text: !dep.has_children ? "" : dep.open ? "⊟" : "⊞";
-                    horizontal-alignment: right;
-                    vertical-alignment: center;
-                    width: 20px;
-                    TouchArea {
-                        clicked => { dep.open = !dep.open; }
-                    }
-                }
-                crate_name := Text {
-                    text: dep.crate_name;
-                    vertical-alignment: center;
-                }
-                Text {
-                    text: dep.version;
-                    color: dep.outdated ? red : crate_name.color;
-                    vertical-alignment: center;
-                }
-                if (dep.dep_kind != "") : Text {
-                    text: " (\{dep.dep_kind})";
-                    color: gray;
-                    vertical-alignment: center;
-                }
-                if (dep.duplicated) : Text {
-                    text: "(duplicated)";
-                    vertical-alignment: center;
-                }
-                if (dep.outdated && dep.indentation == 1) : Button {
-                    clicked => { DependencyData.request_upgrade(dep.parent_package, dep.crate_name, dep.dep_kind); }
-                    text: "🔄 Upgrade";
-                    min-height: crate_name.preferred_height * 1.25;
-                }
-                if (dep.indentation == 1) : Button {
-                    clicked => { DependencyData.remove(dep.parent_package, dep.crate_name, dep.dep_kind); }
-                    text: "🗑️ Remove";
-                    min-height: crate_name.preferred_height * 1.25;
-                }
-            }
-        }
-        Row {
-            back_btn:=Button {
-                col: 1;
-                text: "🔙 Back";
-            }
-        }
-    }
-}
-
-
-/*
-Debug_DepTreePane := Window {
-    title: "Cargo UI";
-    preferred_height: 500px;
-    preferred_width: 300px;
-    DepTreePane{
-        model: [
-        { crate_name: "AAA", version: "0.1", indentation: 0, has_children: true, open: true },
-        { crate_name: "BBB", version: "0.1", indentation: 1, has_children: false, open: false, },
-        { crate_name: "CCC", version: "0.1", indentation: 1, has_children: false, open: false, outdated: true, },
-        { crate_name: "DDD", version: "0.1", indentation: 1, has_children: true , open: true, },
-        { crate_name: "EEE", version: "0.1", indentation: 2, has_children: true , open: false, },
-        { crate_name: "FFF", version: "0.1", indentation: 1, has_children: false , open: false, },
-
-    ];
-    }
-}
-*/
-
-export struct Feature  {
-    name: string,
-    enabled: bool,
-    enabled_by_default: bool,
-}
-
-export component CargoView inherits GridBox {
-    // Public properties
-    in-out property <string> status: "Cargo UI";
-    in-out property <[string]> packages;
-    in-out property <bool> allow-package-selection: false;
-    in-out property <string> current-package:"";
-    in-out property <[string]> extra-run;
-    in-out property <[string]> extra-test;
-    callback action(Action);
-    callback cancel;
-    in-out property <bool> is-building : false;
-    in-out property <[Diag]> diagnostics;
-    in-out property <bool> workspace-valid : true;
-    in-out property <string> manifest-path <=> le_manifest.text;
-    in-out property <string> build-results <=> build-results-label.text;
-    in-out property <string> check-results <=> check-results-label.text;
-    callback reload-manifest(string);
-    callback show-open-dialog;
-    in-out property <bool> build-pane-visible;
-    in-out property <[DependencyNode]> deptree;
-    in-out property <bool> has-features;
-    in-out property <[Feature]> package-features;
-    in-out property <bool> enable-default-features;
-    callback package-selected(string);
-
-    in-out property <brush> background;
-
-    // Private properties
-    in-out property <bool> deptree-pane-visible;
-
-    Row {
-        Text { text: "Manifest:"; vertical-alignment: center; horizontal-alignment: right; }
-        HorizontalLayout {
-            colspan: 3;
-            le_manifest := LineEdit {
-                enabled: !root.deptree-pane-visible;
-                accepted => { root.reload-manifest(le_manifest.text); }
-                horizontal_stretch: 1;
-            }
-            open_button := Button {
-                enabled: !root.deptree-pane-visible;
-                text: "📂";
-                clicked => { root.show-open-dialog(); }
-            }
-        }
-    }
-
-    Row {
-        HorizontalLayout {
-            if root.allow-package-selection: Text {
-                text: "Package:"; vertical-alignment: center; horizontal-alignment: right;
-            }
-        }
-        HorizontalLayout {
-            if root.allow-package-selection: ComboBox {
-                enabled: !root.deptree-pane-visible && root.workspace-valid;
-                model: root.packages;
-                current_value <=> root.current-package;
-                selected(pkg) => { root.package-selected(pkg); }
-            }
-        }
-        Text { text: "Profile: "; vertical-alignment: center; horizontal-alignment: right; }
-        mode_cb := ComboBox {
-            enabled: !root.deptree-pane-visible && root.workspace-valid;
-            current_value: "debug";
-            model: ["debug", "release"];
-        }
-        //Text { text: "Toolchain: "; }
-        //profile_cb := ComboBox { model: ["stable", "nightly"]; }
-    }
-
-    Row {
-        Rectangle { height: 40px; }
-    }
-
-    Row {
-        Button {
-            enabled: !root.deptree-pane-visible && root.workspace-valid;
-            text: "🚀 Run";
-            clicked => {
-                root.build-pane-visible = true;
-                root.action({
-                    command: "run",
-                    package: root.current-package,
-                    profile: mode_cb.current_value,
-                    extra: bin_cb.current_value,
-                    arguments: arguments-le.text,
-                });
-            }
-        }
-        bin_cb := ComboBox {
-            enabled: !root.deptree-pane-visible && root.workspace-valid;
-            model: root.extra-run;
-        }
-    }
-    Row {
-        arguments-le := LineEdit {
-            enabled: !root.deptree-pane-visible && root.workspace-valid;
-            colspan: 2;
-            placeholder-text: "Command line arguments";
-        }
-    }
-
-    Row {
-        Button {
-            enabled: !root.deptree-pane-visible && root.workspace-valid;
-            text: "🏗️ Build";
-            clicked => {
-                root.build-pane-visible = true;
-                root.action({
-                    command: "build",
-                    package: root.current-package,
-                    profile: mode_cb.current_value,
-                    extra: ""
-                });
-            }
-        }
-        build-results-label := Text {
-            vertical-alignment: center;
-        }
-    }
-
-    Row {
-        Button {
-            enabled: !root.deptree-pane-visible && root.workspace-valid;
-            text: "👍 Check";
-            clicked => {
-                root.build-pane-visible = true;
-                root.action({
-                    command: "check",
-                    package: root.current-package,
-                    profile: mode_cb.current_value,
-                    extra: ""
-                });
-            }
-        }
-        check-results-label := Text {
-            vertical-alignment: center;
-        }
-    }
-
-    Row {
-        Button {
-            enabled: !root.deptree-pane-visible && root.workspace-valid;
-            text: "🧪 Test";
-            clicked => {
-                root.build-pane-visible = true;
-                root.action({
-                    command: "test",
-                    package: root.current-package,
-                    profile: mode_cb.current_value,
-                    extra: test_cb.current_value,
-                });
-            }
-        }
-        test_cb := ComboBox {
-            model: root.extra-test;
-            enabled: !root.deptree-pane-visible && root.workspace-valid && root.extra-test.length > 0;
-        }
-    }
-
-    Row {
-        Button {
-            enabled: !root.deptree-pane-visible;
-            colspan: 2;
-            text: "🌳 Show Dependencies";
-            clicked => { root.deptree-pane-visible = true; }
-        }
-    }
-
-    Row {
-        Rectangle { min-height: 40px; }
-    }
-
-    Text {
-        colspan: 4;
-        text: root.status;
-        wrap: word_wrap;
-        overflow: elide;
-    }
-
-    GroupBox {
-        row: 3;
-        col: 2;
-        rowspan: 7;
-        colspan: 2;
-        title: "Features";
-        VerticalBox {
-            CheckBox {
-                enabled: !root.deptree-pane-visible;
-                text: "Enable Default Features";
-                checked <=> root.enable-default-features;
-            }
-            if root.has-features: ListView {
-                for feature in root.package-features:  HorizontalLayout {
-                    CheckBox {
-                        enabled: !root.deptree-pane-visible && (!feature.enabled_by_default || !root.enable-default-features);
-                        text: feature.name + (!self.enabled ? " (enabled by default)" : "");
-                        checked: feature.enabled;
-                        toggled => {
-                            feature.enabled = self.checked;
-                        }
-                    }
-                }
-            }
-            if !root.has-features: Rectangle {
-                // helper rectangle to ensure that the CheckBox is aligned to the top.
-            }
-        }
-    }
-
-
-    deptree := Rectangle {
-        row: 2;
-        colspan: 4;
-        rowspan: 8;
-        property <float> animate_opacity: root.deptree-pane-visible ? 1 : 0;
-        animate animate_opacity { duration: 250ms; easing: ease; }
-
-        if (deptree.animate_opacity > 0.01) : DepTreePane {
-                        background: root.background;
-            opacity: parent.animate_opacity;
-            back => { root.deptree-pane-visible = false; }
         }
     }
 }

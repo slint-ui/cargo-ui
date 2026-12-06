@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
+
+export global Ink {
+    out property <color> canvas: #ffffff;
+    out property <color> card: #ffffff;
+    out property <color> line: #dce4f0;
+    out property <color> text: #162544;
+    out property <color> muted: #50627e;
+    out property <color> accent: #2454d6;
+    out property <color> tint: #eef4ff;
+    out property <color> dark: #254cc1;
+    out property <string> mono: "IBM Plex Mono";
+}
+
+export component Heading inherits Text {
+    color: Ink.text;
+    font-size: 27px;
+    font-weight: 750;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Caption inherits Text {
+    color: Ink.muted;
+    font-size: 12px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Panel inherits Rectangle {
+    background: Ink.card;
+    border-width: 1px;
+    border-color: Ink.line;
+    border-radius: 12px;
+}
+
+export component Pressable inherits FocusScope {
+    callback clicked;
+    out property <bool> hovered: pointer.has-hover;
+    accessible-role: button;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    opacity: self.enabled ? 1 : 0.48;
+    key-pressed(e) => {
+        if root.enabled && (e.text == Key.Return || e.text == " ") {
+            root.clicked();
+            return accept;
+        }
+        reject
+    }
+    pointer := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.focus(); root.clicked(); }
+    }
+}
+
+export component StudioButton inherits Pressable {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> primary;
+    accessible-label: root.text;
+    height: 36px;
+    min-width: content.preferred-width;
+    horizontal-stretch: 0;
+    Rectangle {
+        border-radius: 7px;
+        border-width: root.has-focus ? 2px : 1px;
+        border-color: root.has-focus ? Ink.accent : root.primary ? Ink.dark : Ink.line;
+        background: root.primary ? (root.hovered ? #1740b5 : Ink.dark) : (root.hovered ? #eff4ff : Ink.card);
+        content := HorizontalLayout {
+            padding-left: 13px;
+            padding-right: 13px;
+            spacing: 7px;
+            alignment: center;
+            if root.icon.width > 0: Rectangle {
+                width: 15px;
+                Image {
+                    y: (parent.height - self.height) / 2;
+                    width: 15px; height: 15px; source: root.icon;
+                    colorize: root.primary ? Ink.card : Ink.text;
+                }
+            }
+            Text {
+                text: root.text;
+                font-size: 13px;
+                font-weight: 600;
+                color: root.primary ? Ink.card : Ink.text;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

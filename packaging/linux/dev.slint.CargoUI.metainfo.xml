@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.slint.CargoUI</id>
+  <name>Cargo UI</name>
+  <summary>Build and manage Rust projects with Cargo</summary>
+  <summary xml:lang="fr">Compiler et gérer des projets Rust avec Cargo</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="dev.slint">
+    <name>Slint Developers</name>
+  </developer>
+  <description>
+    <p>Open a Cargo workspace, build and run its programs, and manage its dependencies with a graphical interface.</p>
+    <p xml:lang="fr">Ouvrez un espace de travail Cargo, compilez et lancez vos programmes, et gérez leurs dépendances depuis une interface graphique.</p>
+  </description>
+  <launchable type="desktop-id">dev.slint.CargoUI.desktop</launchable>
+  <url type="homepage">https://github.com/slint-ui/cargo-ui</url>
+  <url type="bugtracker">https://github.com/slint-ui/cargo-ui/issues</url>
+  <content_rating type="oars-1.1" />
+</component>

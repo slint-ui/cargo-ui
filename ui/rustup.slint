@@ -2,32 +2,94 @@
  * SPDX-License-Identifier: MIT OR Apache-2.0
  */
 
- import { GroupBox, VerticalBox } from "std-widgets.slint";
+import { ListView } from "std-widgets.slint";
+import { Ink, Heading, Caption, Panel, StudioButton } from "studio.slint";
 
-
-export struct Toolchain  {
+export struct Toolchain {
     name: string,
-    default: bool
+    path: string,
+    default: bool,
+    active: bool,
 }
 
-export component RustupView inherits GroupBox {
-    title: "Installed Toolchains";
+export global RustupData {
+    in-out property <string> error;
+    in-out property <string> active-name;
+    in-out property <string> compiler-version;
+    in-out property <string> cargo-version;
+    callback refresh();
+}
 
-    in-out property<[Toolchain]> toolchains;
-    in-out property<bool> toolchains-available: false;
-
-    VerticalBox { 
-        if root.toolchains-available: VerticalLayout {
-            alignment: start;
-
-            for toolchain in root.toolchains: Text {
-                text: toolchain.name;
-                font-weight: toolchain.default ? 800 : 400;
+export component RustupView inherits Rectangle {
+    in-out property <[Toolchain]> toolchains;
+    in-out property <bool> toolchains-available;
+    VerticalLayout {
+        spacing: 16px;
+        HorizontalLayout {
+            alignment: space-between;
+            Heading { text: @tr("Rust toolchains"); }
+            StudioButton { text: @tr("Refresh"); enabled: root.toolchains-available; clicked => { RustupData.refresh(); } }
+        }
+        if RustupData.active-name != "": Rectangle {
+            vertical-stretch: 0; border-radius: 12px; background: Ink.tint;
+            HorizontalLayout {
+                padding: 18px; spacing: 14px;
+                Rectangle {
+                    width: 40px;
+                    Rectangle {
+                        width: 40px; height: 40px; border-radius: 10px; background: #dde8ff;
+                        y: (parent.height - self.height) / 2;
+                        Image { x: 9px; y: 9px; width: 22px; height: 22px; source: @image-url("icons/toolchain.svg"); colorize: #2454d6; }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 5px;
+                    Caption { text: @tr("Active toolchain in the startup directory"); color: #50627e; }
+                    Text { text: RustupData.active-name; color: #172a43; font-size: 19px; font-weight: 700; overflow: elide; }
+                    Caption { text: RustupData.compiler-version; color: #34476c; font-family: Ink.mono; }
+                    Caption { text: RustupData.cargo-version; color: #34476c; font-family: Ink.mono; }
+                }
             }
         }
-        if !root.toolchains-available: Text {
-            text: "Refreshing toolchains - please wait";
-            vertical-alignment: center;
+        Panel {
+            vertical-stretch: 1;
+            VerticalLayout {
+                HorizontalLayout {
+                    padding: 16px; alignment: space-between;
+                    Text { text: @tr("Toolchains available on this computer"); color: Ink.text; font-size: 17px; font-weight: 700; }
+                    if root.toolchains-available && RustupData.error == "": Caption { text: @tr("{} installed", root.toolchains.length); }
+                }
+                Rectangle { height: 1px; background: Ink.line; }
+                if !root.toolchains-available || root.toolchains.length == 0: VerticalLayout {
+                    padding: 16px; vertical-stretch: 0;
+                    Text {
+                        text: !root.toolchains-available ? @tr("Reading installed toolchains…") : RustupData.error != "" ? RustupData.error : @tr("No Rust toolchains installed.");
+                        font-size: 13px; color: RustupData.error == "" ? Ink.muted : #963e2b; wrap: word-wrap;
+                    }
+                }
+                ListView {
+                    vertical-stretch: 1;
+                    for t in root.toolchains: Rectangle {
+                        height: 62px;
+                        HorizontalLayout {
+                            padding-left: 16px; padding-right: 16px; spacing: 8px;
+                            VerticalLayout {
+                                alignment: center; spacing: 3px; horizontal-stretch: 1;
+                                Text { text: t.name; color: Ink.text; font-size: 14px; font-weight: 650; overflow: elide; }
+                                Caption { text: t.path; }
+                            }
+                            if t.default: VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 74px; height: 22px; border-radius: 5px; background: #e6eeff;
+                                    Text { text: @tr("Default"); color: #244aaa; font-size: 11px; font-weight: 650; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                            }
+                        }
+                        Rectangle { x: 16px; y: parent.height - 1px; height: 1px; width: parent.width - 32px; background: Ink.line; }
+                    }
+                }
+            }
         }
     }
 }

@@ -2,34 +2,52 @@
  * SPDX-License-Identifier: MIT OR Apache-2.0
  */
 
-import {
-    ComboBox, VerticalBox, HorizontalBox, GridBox, Button,
-    LineEdit, ListView, GroupBox, CheckBox, TabWidget,
-    AboutSlint
-} from "std-widgets.slint";
-
-import {
-    Action, Feature, CargoView, Diag, DependencyData, DependencyNode, BuildingPane
-} from "cargo.slint";
-
-import { Toolchain, RustupView } from "rustup.slint";
+import "fonts/Inter.ttf";
+import "fonts/IBMPlexMono-Regular.ttf";
+import { CatalogView, Catalog, CatalogCommand, CatalogField } from "catalog.slint";
+import { CargoView, Diag, Action, Feature, DependencyData, DependencyNode, BuildingPane } from "cargo.slint";
+import { Toolchain, RustupView, RustupData } from "rustup.slint";
 import { CargoInstallView, InstalledCrate, CargoInstallData } from "install.slint";
 import { CratesCompletionData } from "crates_completion.slint";
-export {DependencyData, DependencyNode, CargoInstallData, CratesCompletionData }
+import { Ink, Heading, Caption, Pressable, Panel, StudioButton } from "studio.slint";
+export { Catalog, CatalogCommand, CatalogField, DependencyData, DependencyNode, CargoInstallData, CratesCompletionData, RustupData }
+
+component NavItem inherits Pressable {
+    in property <string> label;
+    in property <bool> active;
+    accessible-label: root.label;
+    min-width: label.preferred-width + 20px;
+    horizontal-stretch: 0;
+    Rectangle {
+        background: root.hovered || root.has-focus ? Ink.tint : transparent;
+        label := Text {
+            text: root.label; font-size: 13px; font-weight: root.active ? 700 : 550;
+            color: root.active ? Ink.accent : Ink.muted; horizontal-alignment: center; vertical-alignment: center;
+        }
+        if root.active: Rectangle { y: parent.height - 3px; x: 8px; width: parent.width - 16px; height: 3px; border-radius: 2px; background: Ink.accent; }
+    }
+}
 
 export component CargoUI inherits Window {
     title: "Cargo UI";
-    icon: @image-url("rust-logo.png");
-    preferred_height: 550px;
-    preferred_width: 500px;
+    icon: root.app-logo;
+    preferred-height: 770px;
+    preferred-width: 1120px;
+    min-width: 660px; min-height: 510px;
+    background: Ink.canvas;
+    default-font-family: "Inter";
+    default-font-size: 14px;
 
-    in-out property <string> cargo-ui-version: "x.y.z";
+    in-out property <string> cargo-ui-version;
+    in-out property <string> workspace-name <=> cargo-view.workspace-name;
+    in-out property <string> workspace-description <=> cargo-view.workspace-description;
+    in-out property <string> workspace-version <=> cargo-view.workspace-version;
+    in-out property <string> workspace-edition <=> cargo-view.workspace-edition;
+    in-out property <string> cargo-version;
     callback open-url(string);
-
-    // Cargo aliases
     in-out property status <=> cargo-view.status;
     in-out property packages <=> cargo-view.packages;
-    in-out property allow-package_selection <=> cargo-view.allow_package-selection;
+    in-out property allow-package-selection <=> cargo-view.allow-package-selection;
     in-out property current-package <=> cargo-view.current-package;
     in-out property extra-run <=> cargo-view.extra-run;
     in-out property extra-test <=> cargo-view.extra-test;
@@ -48,92 +66,111 @@ export component CargoUI inherits Window {
     in-out property package-features <=> cargo-view.package-features;
     in-out property enable-default-features <=> cargo-view.enable-default-features;
     callback package-selected <=> cargo-view.package-selected;
-
-    // Rustup aliases
     in-out property toolchains <=> rustup-view.toolchains;
     in-out property toolchains-available <=> rustup-view.toolchains-available;
 
-    VerticalBox {
-        TabWidget {
-            // hide the widgets from the tab focus handler when covered:
-            visible: !(root.is-building || root.build-pane-visible);
-
-            Tab {
-                title: "Project / Workspace";
+    private property <int> page: 0;
+    private property <image> app-logo: @image-url("icons/cargo-ui-logo-def.svg");
+    private property <bool> compact: self.width < 805px;
+    private property <bool> console: root.is-building || root.build-pane-visible;
+    private property <length> margin: root.width < 950px ? 18px : 28px;
+    VerticalLayout {
+        x: 0; y: 0; width: root.width; height: root.height;
+        Rectangle {
+            height: root.compact ? 102px : 63px; background: white;
+            Rectangle { y: parent.height - 1px; height: 1px; background: Ink.line; }
+            HorizontalLayout {
+                x: root.margin; y: 0; height: root.compact ? 62px : parent.height; width: 160px; alignment: start; spacing: 9px;
+                Rectangle {
+                    width: 58px;
+                    Image {
+                        width: 54px;
+                        height: self.width;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        source: root.app-logo;
+                        image-fit: contain;
+                    }
+                }
+                Text { text: "Cargo UI"; font-size: 20px; font-weight: 720; color: Ink.text; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                x: root.compact ? 8px : 188px; y: root.compact ? 62px : 0px;
+                height: root.compact ? 40px : parent.height; width: parent.width - self.x - 6px; alignment: start; spacing: 3px;
+                NavItem { label: @tr("Project"); active: root.page == 0; enabled: !root.console; clicked => { root.page = 0; } }
+                NavItem { label: @tr("Commands"); active: root.page == 5; enabled: !root.console; clicked => { root.page = 5; Catalog.refresh(Catalog.directory); } }
+                NavItem { label: @tr("Dependencies"); active: root.page == 1; enabled: !root.console && root.workspace-valid; clicked => { root.page = 1; } }
+                NavItem { label: @tr("Tools"); active: root.page == 2; enabled: !root.console; clicked => { root.page = 2; } }
+                NavItem { label: @tr("Rust versions"); active: root.page == 3; enabled: !root.console; clicked => { root.page = 3; } }
+                NavItem { label: @tr("About"); active: root.page == 4; enabled: !root.console; clicked => { root.page = 4; } }
+            }
+        }
+        VerticalLayout {
+            Rectangle {
+                horizontal-stretch: 1; vertical-stretch: 1;
                 cargo-view := CargoView {
-                    background: root.background;
+                    x: root.margin; y: 22px;
+                    width: parent.width - 2*root.margin; height: parent.height - 42px;
+                    visible: root.page < 2 && !root.console;
+                    dependencies-shown: root.page == 1;
+                    create-project => {
+                        root.page = 5;
+                        Catalog.select("new", @tr("Create a project"), @tr("Choose a parent directory and name your project. Cargo will create your first Rust program there."));
+                    }
+                    browse-commands => { root.page = 5; Catalog.detail = false; Catalog.refresh(Catalog.directory); }
                 }
-            }
-
-            Tab {
-                title: "Install";
-                CargoInstallView { }
-            }
-
-            Tab {
-                title: "Toolchains";
+                if root.page == 5 && !root.console: CatalogView {
+                    x: root.margin; y: 18px; width: parent.width - 2*root.margin; height: parent.height - 36px;
+                }
+                if root.page == 2 && !root.console: CargoInstallView {
+                    x: root.margin; y: 22px; width: parent.width - 2*root.margin; height: parent.height - 42px;
+                }
                 rustup-view := RustupView {
-                    width: 100%;
-                    height: 100%;
+                    visible: root.page == 3 && !root.console;
+                    x: root.margin; y: 22px; width: parent.width - 2*root.margin; height: parent.height - 42px;
                 }
-            }
-
-            Tab {
-                title: "About";
-                VerticalBox {
-                    Text {
-                        text: "Cargo UI \{root.cargo-ui-version}";
-                        font-size: 40px;
-                    }
-                    Text {
-                        text: "https://github.com/slint-ui/cargo-ui";
-                        color: blue;
-                        TouchArea { clicked => { root.open-url(parent.text); } }
-                    }
-                    Text {
-                        text: "License: GNU General Public License Version 3";
-                        TouchArea { clicked => { root.open-url("https://github.com/slint-ui/cargo-ui/blob/master/LICENSE-GPL"); } }
-                    }
-
-                    Rectangle {}
-
-                    HorizontalBox {
-                        alignment: end;
-                        vertical-stretch: 0;
-                        TouchArea {
-                            clicked => { root.open-url("https://slint-ui.com"); }
-                            VerticalLayout {
-                                AboutSlint {  }
+                if root.page == 4 && !root.console: VerticalLayout {
+                    padding: root.margin; spacing: 18px; alignment: start;
+                    Heading { text: @tr("About"); height: 40px; }
+                    Panel {
+                        height: 242px;
+                        VerticalLayout {
+                            padding: 24px; spacing: 12px; alignment: start;
+                            Image { width: 40px; height: 40px; source: root.app-logo; image-fit: contain; }
+                            Heading { text: "Cargo UI  " + root.cargo-ui-version; }
+                            Caption { text: @tr("A graphical interface for Cargo, built with Rust and Slint."); font-size: 14px; }
+                            Text { text: @tr("Cargo.toml describes a Rust project. Dependencies are the libraries it uses. A workspace groups multiple packages."); color: Ink.muted; wrap: word-wrap; font-size: 13px; }
+                            HorizontalLayout {
+                                spacing: 8px; alignment: start;
+                                StudioButton { text: @tr("Source code"); clicked => { root.open-url("https://github.com/slint-ui/cargo-ui"); } }
+                                StudioButton { text: @tr("GPL-3.0 license"); clicked => { root.open-url("https://github.com/slint-ui/cargo-ui/blob/master/LICENSE-GPL"); } }
+                                StudioButton { text: @tr("Cargo guide"); clicked => { root.open-url("https://doc.rust-lang.org/cargo/"); } }
+                                StudioButton { text: @tr("Install Rust"); clicked => { root.open-url("https://rustup.rs/"); } }
+                                StudioButton { text: "Slint"; clicked => { root.open-url("https://slint.dev"); } }
                             }
                         }
                     }
                 }
+                if root.console: BuildingPane {
+                    x: root.margin; y: 22px; width: parent.width - 2*root.margin; height: parent.height - 42px;
+                    status: root.status; diagnostics: root.diagnostics; is-building: root.is-building;
+                    back => {
+                        root.build-pane-visible = false;
+                        if Catalog.next-manifest != "" { root.page = 0; root.reload-manifest(Catalog.next-manifest); Catalog.next-manifest = ""; }
+                        else if Catalog.refresh-project { root.reload-manifest(root.manifest-path); Catalog.refresh-project = false; }
+                    } cancel => { root.cancel(); }
+                }
             }
-        }
-    }
-
-    animated := Rectangle {
-        width: 100%; height: 100%;
-        y: parent.height;
-        states [
-            visible when (root.is_building || root.build_pane_visible) : {
-                y: 0;
-            in  {
-                animate y { duration: 200ms; easing: ease; }
+            Rectangle {
+                height: 32px; background: #f7f9fd;
+                Rectangle { y: 0; height: 1px; background: Ink.line; }
+                HorizontalLayout {
+                    padding-left: root.margin; padding-right: root.margin; spacing: 9px;
+                    Rectangle { width: 7px; Rectangle { y: (parent.height - self.height)/2; width: 7px; height: 7px; border-radius: 4px; background: !root.workspace-valid || root.is-building ? #8c9db8 : Ink.accent; } }
+                    Caption { text: root.status; horizontal-stretch: 1; font-size: 11px; }
+                    if root.cargo-version != "": Caption { text: "cargo " + root.cargo-version; font-family: Ink.mono; font-size: 11px; }
+                }
             }
-            out  {
-                animate y { duration: 200ms; easing: ease; }
-            }
-            }
-        ]
-
-        if (animated.y < root.height): BuildingPane {
-            background: root.background;
-            status: root.status;
-            diagnostics: root.diagnostics;
-            cancel => { root.cancel() }
-            back => { root.build_pane_visible = false; }
-            is_building: root.is_building;
         }
     }
 }

@@ -2,33 +2,49 @@
  * SPDX-License-Identifier: MIT OR Apache-2.0
  */
 
-use std::rc::Rc;
+use crate::locale::tr;
+use crate::{CargoUI, RustupData, Toolchain};
+use slint::{ComponentHandle, ModelRc, VecModel};
+use std::io;
+use tokio::sync::mpsc::UnboundedSender;
 
-use super::{CargoUI, Toolchain};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-
-#[derive(Debug)]
-pub enum RustupMessage {
+enum RustupMessage {
+    Refresh,
     Quit,
 }
 
 pub struct RustupWorker {
-    pub channel: UnboundedSender<RustupMessage>,
+    channel: UnboundedSender<RustupMessage>,
     worker_thread: std::thread::JoinHandle<()>,
 }
 
 impl RustupWorker {
-    pub fn new(cargo_ui: &CargoUI) -> Self {
-        let (channel, r) = tokio::sync::mpsc::unbounded_channel();
-        let worker_thread = std::thread::spawn({
-            let handle_weak = cargo_ui.as_weak();
-            move || {
-                tokio::runtime::Runtime::new()
-                    .unwrap()
-                    .block_on(rustup_worker_loop(r, handle_weak))
-            }
+    pub fn new(ui: &CargoUI) -> Self {
+        let (channel, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let handle = ui.as_weak();
+        let worker_thread = std::thread::spawn(move || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(async {
+                    loop {
+                        tokio::select! {
+                            () = refresh_toolchains(handle.clone()) => {},
+                            message = rx.recv() => match message {
+                                Some(RustupMessage::Refresh) => continue,
+                                _ => break,
+                            }
+                        }
+                        if !matches!(rx.recv().await, Some(RustupMessage::Refresh)) {
+                            break;
+                        }
+                    }
+                });
+        });
+        let sender = channel.clone();
+        ui.global::<RustupData>().on_refresh(move || {
+            let _ = sender.send(RustupMessage::Refresh);
         });
         Self {
             channel,
@@ -42,48 +58,92 @@ impl RustupWorker {
     }
 }
 
-async fn rustup_worker_loop(mut r: UnboundedReceiver<RustupMessage>, handle: slint::Weak<CargoUI>) {
-    let refresh_handle = tokio::task::spawn(refresh_toolchains(handle.clone()));
-    if let Some(RustupMessage::Quit) = r.recv().await {
-        refresh_handle.abort();
+/// Verbose rustup listings include a path, and may mark a toolchain as both active and default.
+fn parse_toolchain(line: &str) -> Option<Toolchain> {
+    if line.trim().is_empty() || line.trim() == "no installed toolchains" {
+        return None;
+    }
+    let (name, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+    let rest = rest.trim_start();
+    let (flags, path) = rest
+        .strip_prefix('(')
+        .and_then(|r| r.split_once(')'))
+        .unwrap_or(("", rest));
+    Some(Toolchain {
+        name: name.into(),
+        path: path.trim().into(),
+        default: flags.split(',').any(|f| f.trim() == "default"),
+        active: flags.split(',').any(|f| f.trim() == "active"),
+    })
+}
+
+async fn rustup(args: &[&str]) -> io::Result<String> {
+    let output = crate::cargo::rust_tool_command("rustup")
+        .args(args)
+        .kill_on_drop(true)
+        .output()
+        .await?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    } else {
+        Err(io::Error::other(format!(
+            "{} · {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        )))
     }
 }
 
-async fn refresh_toolchains(handle: slint::Weak<CargoUI>) -> tokio::io::Result<()> {
-    handle
-        .clone()
-        .upgrade_in_event_loop(|ui| {
-            ui.set_toolchains_available(false);
-        })
-        .unwrap();
-
-    let mut rustup_command = tokio::process::Command::new("rustup");
-    rustup_command.arg("toolchain").arg("list");
-    let mut spawn_result = rustup_command
-        .stdout(std::process::Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()?;
-
-    let mut stdout = BufReader::new(spawn_result.stdout.take().unwrap()).lines();
-
-    let mut toolchains = Vec::new();
-
-    while let Some(line) = stdout.next_line().await? {
-        let name: SharedString = line.into();
-        toolchains.push({
-            let default = name.contains("(default)");
-            Toolchain { name, default }
-        });
+async fn refresh_toolchains(handle: slint::Weak<CargoUI>) {
+    let _ = handle.upgrade_in_event_loop(|ui| {
+        ui.set_toolchains_available(false);
+        ui.global::<RustupData>().set_error("".into());
+    });
+    let listing = rustup(&["toolchain", "list", "--verbose"]).await;
+    let mut chains = Vec::new();
+    let mut error = String::new();
+    let mut active_name = None;
+    let (mut compiler, mut cargo) = (String::new(), String::new());
+    match listing {
+        Ok(out) => {
+            chains = out.lines().filter_map(parse_toolchain).collect();
+            if let Some(active) = chains.iter().find(|t| t.active) {
+                let rustc_args = ["run", active.name.as_str(), "rustc", "--version"];
+                let cargo_args = ["run", active.name.as_str(), "cargo", "--version"];
+                let (rustc_ver, cargo_ver) = tokio::join!(rustup(&rustc_args), rustup(&cargo_args));
+                compiler = rustc_ver.unwrap_or_else(|_| tr("Compiler unavailable").into());
+                cargo = cargo_ver.unwrap_or_else(|_| tr("Cargo unavailable").into());
+                active_name = Some(active.name.clone());
+            }
+        }
+        Err(e) => error = format!("{} {e}", tr("Could not read toolchains from rustup.")),
     }
+    let _ = handle.upgrade_in_event_loop(move |ui| {
+        let data = ui.global::<RustupData>();
+        data.set_error(error.into());
+        data.set_active_name(active_name.unwrap_or_default());
+        data.set_compiler_version(compiler.into());
+        data.set_cargo_version(cargo.into());
+        ui.set_toolchains(ModelRc::new(VecModel::from(chains)));
+        ui.set_toolchains_available(true);
+    });
+}
 
-    handle
-        .upgrade_in_event_loop(|ui| {
-            ui.set_toolchains(ModelRc::from(
-                Rc::new(VecModel::from(toolchains)) as Rc<dyn Model<Data = Toolchain>>
-            ));
-            ui.set_toolchains_available(true);
-        })
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_combined_flags_and_custom_paths() {
+        let active = parse_toolchain(
+            "stable-x86_64-pc-windows-msvc (active, default) C:\\Some Tools\\stable",
+        )
         .unwrap();
-
-    Ok(())
+        assert!(active.active && active.default);
+        assert_eq!(active.path, "C:\\Some Tools\\stable");
+        let custom = parse_toolchain("custom /opt/builds/tool chain").unwrap();
+        assert!(!custom.active && !custom.default);
+        assert_eq!(custom.path, "/opt/builds/tool chain");
+        assert!(parse_toolchain("no installed toolchains").is_none());
+    }
 }

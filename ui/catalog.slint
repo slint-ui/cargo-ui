@@ -1,0 +1,157 @@
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
+import { CheckBox, ComboBox, LineEdit, ListView, ScrollView, TextEdit } from "std-widgets.slint";
+import { Ink, Heading, Caption, Panel, StudioButton, Pressable } from "studio.slint";
+
+export struct CatalogCommand { name: string, title: string, description: string }
+export struct CatalogField {
+    title: string, key: string, syntax: string, hint: string, value: string, checked: bool,
+    takes-value: bool, optional-value: bool, basic: bool, repeated: bool, trailing: bool, secret: bool, choices: [string], placeholder: string,
+}
+export global Catalog {
+    in-out property <[CatalogCommand]> commands;
+    in-out property <[CatalogCommand]> children;
+    in-out property <[CatalogField]> fields;
+    in-out property <string> directory;
+    in-out property <string> selected;
+    in-out property <string> title;
+    in-out property <string> description;
+    in-out property <string> help;
+    in-out property <string> notice;
+    in-out property <string> next-manifest;
+    in-out property <bool> refresh-project;
+    in-out property <bool> detail;
+    in-out property <bool> ready;
+    in-out property <bool> advanced;
+    in-out property <bool> raw-mode;
+    in-out property <string> raw;
+    pure callback count([CatalogCommand], string) -> int;
+    pure callback matches(string, string) -> bool;
+    callback refresh(string);
+    callback inspect(string, string);
+    callback pick-directory(string);
+    callback execute(bool, string, bool);
+    callback send-input(string, bool);
+    public function select(name: string, title: string, description: string) {
+        self.selected = name; self.title = title; self.description = description;
+        self.detail = true; self.ready = false; self.advanced = false; self.raw-mode = false;
+        self.fields = []; self.children = []; self.help = ""; self.notice = ""; self.raw = name;
+        self.inspect(name, self.directory);
+    }
+    callback load-directory;
+    load-directory => {
+        self.refresh(self.directory);
+        if self.detail { self.ready = false; self.inspect(self.selected, self.directory); }
+    }
+}
+
+export component CatalogView inherits Rectangle {
+    private property <string> search;
+    private property <bool> show-help;
+    if !Catalog.detail: VerticalLayout {
+        spacing: 12px;
+        Heading { text: @tr("All commands"); height: 40px; }
+        Caption { text: @tr("Find an action. Cargo UI shows the options offered by your version of Cargo."); font-size: 14px; }
+        HorizontalLayout {
+            spacing: 8px; height: 36px;
+            LineEdit { text <=> root.search; placeholder-text: @tr("Search for an action, such as create, publish, or doc"); horizontal-stretch: 1; }
+            StudioButton { text: @tr("Refresh"); clicked => { Catalog.refresh(Catalog.directory); } }
+        }
+        if Catalog.notice != "": Text { text: Catalog.notice; color: Ink.muted; wrap: word-wrap; }
+        Panel {
+            vertical-stretch: 1; clip: true;
+            if root.search != "" && Catalog.count(Catalog.commands, root.search) == 0: Text {
+                x: 16px; y: 16px; text: @tr("No commands match your search."); color: Ink.muted;
+            }
+            ListView {
+                x: 8px; y: 6px; width: parent.width - 16px; height: parent.height - 12px;
+                for item in Catalog.commands: row := Pressable {
+                    private property <bool> match: Catalog.matches(item.name + " " + item.title, root.search);
+                    height: self.match ? 47px : 0px; visible: self.match; enabled: self.match;
+                    accessible-label: item.title;
+                    clicked => { root.show-help = false; Catalog.select(item.name, item.title, item.description); }
+                    Rectangle {
+                        background: row.hovered || row.has-focus ? Ink.tint : Ink.card;
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 14px; spacing: 10px;
+                            Text { text: item.title; color: Ink.text; vertical-alignment: center; horizontal-stretch: 1; font-weight: 600; overflow: elide; }
+                            Caption { text: "cargo " + item.name; font-family: Ink.mono; color: Ink.accent; }
+                            Caption { text: "›"; font-size: 18px; color: Ink.accent; }
+                        }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Ink.line; }
+                    }
+                }
+            }
+        }
+    }
+
+    if Catalog.detail: VerticalLayout {
+        spacing: 10px;
+        HorizontalLayout {
+            height: 40px; spacing: 10px;
+            Heading { text: Catalog.title; horizontal-stretch: 1; }
+            StudioButton { text: @tr("Command list"); icon: @image-url("icons/back.svg"); clicked => { Catalog.detail = false; Catalog.notice = ""; } }
+        }
+        if Catalog.description != "": Text { text: Catalog.description; wrap: word-wrap; font-size: 14px; color: Ink.muted; }
+        Panel {
+            vertical-stretch: 1; clip: true;
+            ScrollView {
+                x: 12px; y: 8px; width: parent.width - 24px; height: parent.height - 16px;
+                content-width: self.width - 12px;
+                VerticalLayout {
+                    padding: 8px; spacing: 10px; alignment: start;
+                    Text { text: @tr("Working directory"); color: Ink.text; font-weight: 650; }
+                    HorizontalLayout {
+                        height: 36px; spacing: 8px;
+                        LineEdit { text: Catalog.directory; horizontal-stretch: 1; accepted(v) => { Catalog.directory = v; Catalog.load-directory(); } edited(v) => { Catalog.directory = v; } }
+                        StudioButton { text: @tr("Browse…"); clicked => { Catalog.pick-directory(Catalog.directory); } }
+                    }
+                    if !Catalog.ready: Caption { text: @tr("Reading Cargo help…"); }
+                    if Catalog.notice != "": Text { text: Catalog.notice; color: #a73532; wrap: word-wrap; }
+                    for sub in Catalog.children: StudioButton {
+                        text: sub.title; clicked => { Catalog.select(Catalog.selected + " " + sub.name, sub.title, sub.description); }
+                    }
+                    if !Catalog.raw-mode: VerticalLayout {
+                        spacing: 0; alignment: start;
+                        for f in Catalog.fields: Rectangle {
+                            height: (f.basic || Catalog.advanced) ? field-layout.preferred-height + 10px : 0px;
+                            visible: f.basic || Catalog.advanced; clip: true;
+                            field-layout := VerticalLayout {
+                            alignment: start; spacing: 3px;
+                            if f.takes-value: Text { text: f.title; font-weight: 600; color: Ink.text; }
+                            if f.takes-value && !f.repeated && f.choices.length == 0: LineEdit {
+                                text: f.value; input-type: f.secret ? password : text;
+                                placeholder-text: f.placeholder; edited(v) => { f.value = v; }
+                            }
+                            if f.choices.length > 0: ComboBox {
+                                model: f.choices; current-value: f.value == "" ? f.choices[0] : f.value;
+                                selected(v) => { f.value = v == f.choices[0] ? "" : v; }
+                            }
+                            if f.repeated: TextEdit { height: 58px; text <=> f.value; }
+                            if f.repeated: Caption { text: @tr("One value per line."); }
+                            if !f.takes-value || f.optional-value: CheckBox {
+                                text: f.optional-value ? @tr("Use this option without a value") : f.title; checked: f.checked; toggled => { f.checked = self.checked; }
+                            }
+                            if Catalog.advanced && f.hint != "": Text { text: f.hint; font-size: 12px; color: Ink.muted; wrap: word-wrap; }
+                            }
+                        }
+                        if Catalog.ready: CheckBox { text: @tr("Show all Cargo options"); checked <=> Catalog.advanced; }
+                    }
+                    CheckBox { text: @tr("Enter literal arguments (advanced)"); checked <=> Catalog.raw-mode; }
+                    if Catalog.raw-mode: Text { text: @tr("Enter one argument per line, including the command name. Spaces within a line are preserved."); color: Ink.muted; wrap: word-wrap; }
+                    if Catalog.raw-mode: TextEdit { text <=> Catalog.raw; height: 105px; font-family: Ink.mono; }
+                    if Catalog.help != "": CheckBox { text: @tr("Read the original Cargo help"); checked <=> root.show-help; }
+                    if root.show-help: Text { text: Catalog.help; font-family: Ink.mono; font-size: 12px; wrap: word-wrap; color: Ink.text; }
+                }
+            }
+        }
+        HorizontalLayout {
+            height: 36px; spacing: 10px;
+            Caption { text: "cargo " + Catalog.selected; font-family: Ink.mono; horizontal-stretch: 1; }
+            if Catalog.advanced || Catalog.raw-mode: StudioButton {
+                text: @tr("Interactive terminal"); enabled: Catalog.ready && Catalog.directory != "";
+                clicked => { Catalog.execute(Catalog.raw-mode, Catalog.raw, true); }
+            }
+            StudioButton { text: @tr("Execute"); primary: true; icon: @image-url("icons/play.svg"); enabled: Catalog.ready && Catalog.directory != ""; clicked => { Catalog.execute(Catalog.raw-mode, Catalog.raw, false); Catalog.raw = Catalog.selected; } }
+        }
+    }
+}

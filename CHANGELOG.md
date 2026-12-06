@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add a redesigned workspace, a new application icon and guided project creation.
+- Use the system language to select English or French for the interface.
+- Discover Cargo commands, aliases and extensions from the active CLI. Generate forms from their help, with argument and interactive terminal modes for extensions.
+- Run Cargo commands in the selected project, show exit status and stream diagnostics and program output.
+- Use Cargo to edit dependencies and track installations, updates and failures in the tool library.
+- Build with Rust 2024 and Slint 1.19.1. Include the lockfile for reproducible builds.
+- Build desktop packages for Debian, Fedora, Arch, Windows, macOS and FreeBSD with `cargo dist`.
+
 ## [0.3.3] - 2023-05-04
 
  * Update dependencies
