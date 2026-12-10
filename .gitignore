@@ -1,4 +1,11 @@
 /target
-Cargo.lock
-.cargo
+/packaging/cargo-dist/target
+/dist
+__pycache__/
+.cargo/*
+!.cargo/config.toml
 .vscode
+# Working copies used to design the application icon.
+/ui/icons/cargo-ui-logo-defA.png
+/ui/icons/cargo.png
+/ui/icons/cargo.svg

@@ -1,0 +1,16 @@
+pkgname=cargo-ui
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Build and manage Rust projects with Cargo'
+arch=('@ARCH@')
+url='https://github.com/slint-ui/cargo-ui'
+license=('GPL-3.0-only')
+depends=('glibc' 'gcc-libs' 'fontconfig' 'wayland' 'libxkbcommon' 'libxkbcommon-x11'
+         'libx11' 'libxcursor' 'libxi' 'libxrandr' 'libxcb' 'hicolor-icon-theme')
+optdepends=('rustup: install and manage Rust toolchains and Cargo'
+            'xdg-desktop-portal: system file picker')
+options=('!strip' '!debug' '!lto')
+
+package() {
+    cp -a "$startdir/tree/." "$pkgdir/"
+}

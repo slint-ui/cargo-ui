@@ -2,162 +2,163 @@
  * SPDX-License-Identifier: MIT OR Apache-2.0
  */
 
-import {
-    ComboBox, VerticalBox, HorizontalBox, GridBox, Button,
-    LineEdit, ListView, GroupBox, CheckBox, ProgressIndicator
-} from "std-widgets.slint";
-
+import { LineEdit, ListView } from "std-widgets.slint";
 import { CratesCompletionData } from "crates_completion.slint";
+import { Ink, Heading, Caption, Panel, Pressable, StudioButton } from "studio.slint";
 
-export struct InstalledCrate  {
+export struct InstalledCrate {
     name: string,
     version: string,
-    // when not null, this is the version to upgrate to
-    new_version: string,
+    new-version: string,
+    binaries: string,
+    registry: bool,
     queued: bool,
     status: string,
-    progress: bool,
 }
 
-export global CargoInstallData  {
-    callback upgrade_all();
+export global CargoInstallData {
+    callback upgrade-all();
     callback upgrade(string);
     callback install(string);
     callback uninstall(string);
-    in-out property<[InstalledCrate]> crates;
+    in-out property <[InstalledCrate]> crates;
+    in-out property <bool> list-ready;
+    in-out property <bool> updates-available;
+    in-out property <string> notice;
+    in-out property <bool> notice-error;
 }
 
-export component CargoInstallView inherits GridBox {
-
-    in-out property <bool> completion_shown;
-
-    Row {
-        Text {
-            // The animated binding there is a workaround so it fetches it
-            text: "Currently installed packages";
-            horizontal-stretch: 1;
-            vertical-alignment: center;
-        }
-        Button {
-            text: "🔄 Upgrade all";
-            clicked => {
-                CargoInstallData.upgrade_all();
-            }
+export component CargoInstallView inherits Rectangle {
+    private property <bool> suggest;
+    function install() {
+        if input.text != "" && CargoInstallData.list-ready {
+            CargoInstallData.install(input.text);
+            input.text = "";
+            root.suggest = false;
+            CratesCompletionData.update-completion("");
         }
     }
-    ListView {
-        colspan: 2;
-        for crate in CargoInstallData.crates: VerticalLayout {
-            HorizontalBox {
-                crate_name := Text {
-                    text: {crate.name};
-                    vertical-alignment: center;
-                }
-                Text {
-                    text: {crate.version};
-                    vertical-alignment: center;
-                    color: crate.new_version == "" ? crate_name.color : red;
-                }
-                if !crate.queued : Rectangle {}
 
-                if (!crate.queued &&  crate.new_version != "") : Button {
-                    text: "🔄 Upgrade to " + crate.new_version;
-                    clicked => {
-                        crate.queued = true;
-                        CargoInstallData.upgrade(crate.name);
-                    }
-                }
-                if !crate.queued : Button {
-                    text: "🗑️ Uninstall";
-                    clicked => {
-                        crate.queued = true;
-                        CargoInstallData.uninstall(crate.name);
-                    }
-                }
-                if crate.queued: Text {
-                    text: crate.status != "" ? crate.status : "Queued...";
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                    horizontal-alignment: right;
-                }
-            }
-            if crate.queued : HorizontalBox {
-                ProgressIndicator {
-                    indeterminate: true;
-                }
-            }
-        }
-    }
-    Row {
-        install-re := Rectangle {
-            horizontal-stretch: 1;
-            install-le := LineEdit {
-                width: 100%;
-                placeholder-text: "Package to install";
-                accepted(text) => {
-                    CargoInstallData.install(install-le.text);
-                    self.text = "";
-                    root.completion_shown = false;
-                }
-                edited => {
-                    CratesCompletionData.update_completion(self.text);
-                    root.completion_shown = self.text != "";
-                }
-            }
-            if root.completion_shown && CratesCompletionData.completions.length > 0 : Rectangle {
-                background: white;
-                y: -self.height - 6px;
-                height: min(install-re.y - 12px, inner_layout.preferred-height);
-                drop-shadow-color: #8888;
-                drop-shadow-offset-x: 1px;
-                drop-shadow-offset-y: 1px;
-                drop-shadow-blur: 5px;
-                border-radius: 5px;
-                clip: true;
-                inner_layout := VerticalBox {
-                    y: parent.height - self.preferred-height;
-                    width: 100%;
-                    alignment: end;
-                    for crate in CratesCompletionData.completions: Rectangle {
-                        background: inner-touch.has-hover ? lightgray : transparent;
-                        height: inner_text.height;
-                        inner_text := Text {
-                            y:0;
-                            width: 100%;
-                            text: crate;
-                            color: black;
-                            overflow: elide;
+    VerticalLayout {
+        spacing: 16px;
+        Heading { text: @tr("Installed tools"); }
+        Panel {
+            vertical-stretch: 0;
+            VerticalLayout {
+                padding: 18px; spacing: 10px;
+                Text { text: @tr("Install a tool from crates.io"); color: Ink.text; font-size: 17px; font-weight: 700; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    input := LineEdit {
+                        placeholder-text: @tr("Tool name, for example ripgrep");
+                        horizontal-stretch: 1;
+                        accepted => { root.install(); }
+                        edited => {
+                            CratesCompletionData.completions = [];
+                            root.suggest = self.text != "";
+                            CratesCompletionData.update-completion(self.text);
                         }
-                        inner_touch := TouchArea {
-                            clicked => {
-                                install-le.text = crate;
-                                root.completion_shown = false;
+                        key-pressed(event) => {
+                            if event.text == Key.Escape && root.suggest {
+                                root.suggest = false;
+                                return accept;
+                            }
+                            reject
+                        }
+                    }
+                    StudioButton {
+                        text: @tr("Install"); primary: true;
+                        enabled: input.text != "" && CargoInstallData.list-ready;
+                        clicked => { root.install(); }
+                    }
+                }
+                if root.suggest && CratesCompletionData.completions.length > 0: ListView {
+                    height: min(3, CratesCompletionData.completions.length) * 32px;
+                    for entry in CratesCompletionData.completions: Pressable {
+                        height: 32px;
+                        accessible-label: entry;
+                        clicked => { input.text = entry; input.focus(); root.suggest = false; }
+                        Rectangle {
+                            background: parent.hovered || parent.has-focus ? #eef4ff : Ink.card;
+                            border-radius: 4px;
+                            Text { x: 8px; width: parent.width - 16px; text: entry; color: Ink.text; font-size: 13px; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+        if CargoInstallData.notice != "": Rectangle {
+            vertical-stretch: 0;
+            background: CargoInstallData.notice-error ? #ffede6 : #e6efe5;
+            border-radius: 7px;
+            VerticalLayout {
+                padding: 10px;
+                Text {
+                    text: CargoInstallData.notice;
+                    color: CargoInstallData.notice-error ? #853c2a : #30583a;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        Panel {
+            vertical-stretch: 1;
+            VerticalLayout {
+                HorizontalLayout {
+                    padding: 16px; spacing: 12px;
+                    Text {
+                        text: @tr("Tools available on this computer");
+                        color: Ink.text; font-size: 17px; font-weight: 700;
+                        vertical-alignment: center; horizontal-stretch: 1;
+                    }
+                    if CargoInstallData.updates-available: StudioButton {
+                        text: @tr("Update all");
+                        clicked => { CargoInstallData.upgrade-all(); }
+                    }
+                }
+                Rectangle { height: 1px; background: Ink.line; }
+                if CargoInstallData.crates.length == 0: VerticalLayout {
+                    padding: 18px; spacing: 8px; alignment: start;
+                    Caption {
+                        text: !CargoInstallData.list-ready ? @tr("Reading installed tools…")
+                            : @tr("No tools installed. Search for a tool above to get started.");
+                    }
+                }
+                list := ListView {
+                    vertical-stretch: 1;
+                    for c in CargoInstallData.crates: row := Rectangle {
+                        height: 68px;
+                        HorizontalLayout {
+                            padding-left: 16px; padding-right: 16px; spacing: 12px;
+                            Rectangle {
+                                width: 36px;
+                                Rectangle {
+                                    width: 36px; height: 36px; border-radius: 9px;
+                                    y: (parent.height - self.height) / 2;
+                                    background: #edf3ff;
+                                    Image { x: 8px; y: 8px; width: 20px; height: 20px; source: @image-url("icons/package.svg"); colorize: Ink.muted; }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center; spacing: 3px; horizontal-stretch: 1;
+                                Text { text: c.name; color: Ink.text; font-size: 15px; font-weight: 650; overflow: elide; }
+                                Caption {
+                                    text: c.queued ? (c.status == "" ? @tr("Queued…") : c.status) : c.version + (c.binaries == "" ? "" : "   ·   " + c.binaries);
+                                    color: c.queued ? #99502f : Ink.muted;
+                                }
+                            }
+                            if !c.queued && c.new-version != "": VerticalLayout {
+                                alignment: center;
+                                StudioButton { text: @tr("Install version ") + c.new-version; clicked => { CargoInstallData.upgrade(c.name); } }
+                            }
+                            if !c.queued: VerticalLayout {
+                                alignment: center;
+                                StudioButton { text: @tr("Uninstall"); clicked => { CargoInstallData.uninstall(c.name); } }
                             }
                         }
+                        Rectangle { x: 16px; y: parent.height - 1px; height: 1px; width: parent.width - 32px; background: Ink.line; }
                     }
                 }
-            }
-            /*completion := PopupWindow {
-                height: install-le.y - 12px;
-                y: - install-le.y - 6px;
-                width: parent.width;
-
-                Rectangle {
-                    background: white;
-                    drop-shadow-color: #8888;
-                    drop-shadow-offset-x: 1px;
-                    drop-shadow-offset-y: 1px;
-                    drop-shadow-blur: 5px;
-                    border-radius: 5px;
-                }
-            }*/
-        }
-        Button {
-            text: "📀 Install";
-            clicked => {
-                CargoInstallData.install(install-le.text);
-                install-le.text = "";
-                root.completion_shown = false;
             }
         }
     }

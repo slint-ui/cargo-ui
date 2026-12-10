@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Cargo UI
+Comment=Build and manage Rust projects with Cargo
+Comment[fr]=Compiler et gérer des projets Rust avec Cargo
+Exec=cargo-ui
+Icon=dev.slint.CargoUI
+Terminal=false
+Categories=Development;
+Keywords=Rust;Cargo;Build;

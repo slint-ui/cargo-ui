@@ -1,0 +1,948 @@
+# French translations for Cargo UI.
+msgid ""
+msgstr ""
+"Project-Id-Version: cargo-ui\n"
+"PO-Revision-Date: 2026-12-06 00:00+0100\n"
+"Last-Translator: Cargo UI contributors\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "A graphical interface for Cargo, built with Rust and Slint."
+msgstr "Une interface pour Cargo, écrite en Rust avec Slint."
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Account to add"
+msgstr "Compte à ajouter"
+
+msgid "Account to remove"
+msgstr "Compte à retirer"
+
+msgid "Active toolchain in the startup directory"
+msgstr "Version active dans le dossier de lancement"
+
+msgid "Add"
+msgstr "Ajouter"
+
+msgid "Add a dependency"
+msgstr "Ajouter une dépendance"
+
+msgid "Add as a build dependency"
+msgstr "Ajouter comme dépendance de compilation"
+
+msgid "Add as a development dependency"
+msgstr "Ajouter comme dépendance de développement"
+
+msgid "Adding"
+msgstr "Ajout de"
+
+msgid "Adds a library to Cargo.toml. Enter its name, for example serde."
+msgstr "Ajoute une bibliothèque à Cargo.toml. Indiquez son nom, par exemple serde."
+
+msgid "All Cargo commands"
+msgstr "Toutes les commandes Cargo"
+
+msgid "All commands"
+msgstr "Toutes les commandes"
+
+msgid "All packages"
+msgstr "Tous les paquets"
+
+msgid "All tests"
+msgstr "Tous les tests"
+
+msgid "Allow projects outside version control"
+msgstr "Autoriser un projet sans suivi de versions"
+
+msgid "Allow staged changes"
+msgstr "Autoriser les changements déjà préparés pour Git"
+
+msgid "Analyze the program with Miri"
+msgstr "Analyser le programme avec Miri"
+
+msgid "Analyzes the code and suggests improvements. Messages identify the relevant files and lines."
+msgstr "Analyse le code et suggère des améliorations. Les messages indiquent les fichiers et lignes concernés."
+
+msgid "Apply compiler suggestions"
+msgstr "Appliquer les corrections du compilateur"
+
+msgid "Apply suggested fixes"
+msgstr "Appliquer les corrections proposées"
+
+msgid "Arguments for the program"
+msgstr "Arguments transmis au programme"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Benchmark the code"
+msgstr "Mesurer les performances"
+
+msgid "Benchmark to select"
+msgstr "Mesure de performance à sélectionner"
+
+msgid "Browse…"
+msgstr "Parcourir…"
+
+msgid "Build"
+msgstr "Compiler"
+
+msgid "Build a binary or library"
+msgstr "Produire un exécutable ou une bibliothèque"
+
+msgid "Build and run the program"
+msgstr "Compiler et ouvrir le programme"
+
+msgid "Build output directory"
+msgstr "Dossier des fichiers compilés"
+
+msgid "Build profile"
+msgstr "Profil de compilation"
+
+msgid "Build the project"
+msgstr "Compiler le projet"
+
+msgid "Build without running"
+msgstr "Compiler sans exécuter"
+
+msgid "Builds a published tool and installs its executables for your account."
+msgstr "Compile un outil publié et installe son exécutable pour votre compte."
+
+msgid "Builds and runs the program. Its output appears in the log."
+msgstr "Compile le programme puis le lance. Sa réponse apparaît dans le journal."
+
+msgid "Builds the project. Build artifacts go in its target directory."
+msgstr "Transforme le code source en programme. Le résultat se trouve dans le dossier target du projet."
+
+msgid "Cargo could not list commands."
+msgstr "Cargo n’a pas pu lister les commandes."
+
+msgid "Cargo guide"
+msgstr "Guide Cargo"
+
+msgid "Cargo initializes a Rust project in the selected directory and keeps its existing files."
+msgstr "Cargo prépare un projet Rust dans le dossier choisi et conserve les fichiers qui s’y trouvent."
+
+msgid "Cargo message format"
+msgstr "Format des messages de Cargo"
+
+msgid "Cargo project file"
+msgstr "Fichier de projet Cargo"
+
+msgid "Cargo unavailable"
+msgstr "Cargo indisponible"
+
+msgid "Cargo.toml describes a Rust project. Dependencies are the libraries it uses. A workspace groups multiple packages."
+msgstr "Un projet Rust est décrit par le fichier Cargo.toml. Ses dépendances sont les bibliothèques qu’il utilise. Un espace de travail regroupe plusieurs paquets."
+
+msgid "Changes source files to apply automatic compiler suggestions."
+msgstr "Modifie les fichiers source pour appliquer les corrections automatiques proposées par le compilateur."
+
+msgid "Check"
+msgstr "Vérifier"
+
+msgid "Check the code"
+msgstr "Vérifier le code"
+
+msgid "Check the quotes in the program arguments."
+msgstr "Vérifiez les guillemets des paramètres du programme."
+
+msgid "Check without modifying files"
+msgstr "Vérifier sans modifier les fichiers"
+
+msgid "Checks whether the code can compile and points out errors."
+msgstr "Vérifie rapidement si le code peut être compilé et indique les lignes à corriger."
+
+msgid "Choose a package in the Project tab"
+msgstr "Choisissez un paquet dans l’onglet Projet"
+
+msgid "Choose a parent directory and name your project. Cargo will create your first Rust program there."
+msgstr "Choisissez le dossier parent et donnez un nom à votre projet. Cargo y créera un premier programme Rust."
+
+msgid "Choose a parent directory and project name. Cargo creates a directory containing a starter Rust program."
+msgstr "Choisissez le dossier parent, puis donnez un nom à votre projet. Cargo crée un dossier avec un premier programme Rust."
+
+msgid "Choose a report to review information collected during builds."
+msgstr "Choisissez le rapport à lire pour examiner les informations recueillies lors des compilations."
+
+msgid "Choose an existing working directory."
+msgstr "Choisissez un dossier de travail existant."
+
+msgid "Choose the working directory"
+msgstr "Choisir le dossier de travail"
+
+msgid "Clean build files"
+msgstr "Effacer les fichiers de compilation"
+
+msgid "Collapse "
+msgstr "Replier "
+
+msgid "Command cancelled"
+msgstr "Commande annulée"
+
+msgid "Command list"
+msgstr "Catalogue"
+
+msgid "Command output"
+msgstr "Journal d’exécution"
+
+msgid "Command to look up"
+msgstr "Commande à consulter"
+
+msgid "Commands"
+msgstr "Commandes"
+
+msgid "Compiler unavailable"
+msgstr "Compilateur indisponible"
+
+msgid "Configure Cargo or look up a Rust error code."
+msgstr "Configurer Cargo ou demander l’explication d’une erreur Rust."
+
+msgid "Configure documentation"
+msgstr "Configurer la documentation"
+
+msgid "Configure the compiler"
+msgstr "Configurer le compilateur"
+
+msgid "Continue after a test fails"
+msgstr "Continuer après l’échec d’un test"
+
+msgid "Continue after an error"
+msgstr "Continuer après une erreur"
+
+msgid "Copies dependency sources into a directory that can be stored with the project."
+msgstr "Copie les sources des dépendances dans un dossier afin de pouvoir les conserver avec le projet."
+
+msgid "Copy dependencies into a directory"
+msgstr "Copier les dépendances dans un dossier"
+
+msgid "Could not launch Cargo"
+msgstr "Impossible de lancer Cargo"
+
+msgid "Could not list installed tools."
+msgstr "Impossible de lister les outils installés."
+
+msgid "Could not open Terminal."
+msgstr "Impossible d’ouvrir Terminal."
+
+msgid "Could not read the project with Cargo"
+msgstr "Impossible de lire le projet avec Cargo"
+
+msgid "Could not read toolchains from rustup."
+msgstr "Impossible de lire les versions avec rustup."
+
+msgid "Could not start the command"
+msgstr "Échec du lancement"
+
+msgid "Create a package archive"
+msgstr "Préparer une archive à distribuer"
+
+msgid "Create a project"
+msgstr "Créer un projet"
+
+msgid "Create a project or open an existing Cargo.toml file."
+msgstr "Créez un projet ou ouvrez le fichier Cargo.toml d’un projet existant."
+
+msgid "Create a reusable library"
+msgstr "Créer une bibliothèque réutilisable"
+
+msgid "Create an executable application"
+msgstr "Créer une application exécutable"
+
+msgid "Creates and verifies an archive of the project for distribution."
+msgstr "Prépare et vérifie une archive du projet que vous pourrez distribuer."
+
+msgid "Current working directory by default"
+msgstr "Dossier de travail par défaut"
+
+msgid "Default"
+msgstr "Par défaut"
+
+msgid "Default features"
+msgstr "Fonctionnalités par défaut"
+
+msgid "Default value"
+msgstr "Valeur par défaut"
+
+msgid "Deletes build artifacts. Cargo recreates them on the next build."
+msgstr "Supprime les fichiers produits par les compilations précédentes. Cargo les recréera lors de la prochaine compilation."
+
+msgid "Dependencies"
+msgstr "Dépendances"
+
+msgid "Dependency types to show"
+msgstr "Types de dépendances à afficher"
+
+msgid "Describes packages and their dependencies in JSON for other tools."
+msgstr "Décrit les paquets et leurs dépendances au format JSON, lisible par d’autres outils."
+
+msgid "Development"
+msgstr "Développement"
+
+msgid "Directory path"
+msgstr "Chemin du dossier"
+
+msgid "Directory to initialize"
+msgstr "Dossier à initialiser"
+
+msgid "Disable default features"
+msgstr "Désactiver les fonctionnalités par défaut"
+
+msgid "Document private items"
+msgstr "Documenter aussi les éléments privés"
+
+msgid "Download dependencies"
+msgstr "Télécharger les dépendances"
+
+msgid "Downloads dependencies so you can build offline later."
+msgstr "Récupère les bibliothèques nécessaires pour pouvoir compiler ensuite hors connexion."
+
+msgid "Dry run without applying changes"
+msgstr "Simuler sans appliquer les changements"
+
+msgid "Enable all features"
+msgstr "Activer toutes les fonctionnalités"
+
+msgid "Enable default features"
+msgstr "Activer les fonctionnalités par défaut"
+
+msgid "Enter a command name to open its manual."
+msgstr "Indiquez le nom d’une commande pour afficher son manuel."
+
+msgid "Enter a tool name, followed by @version if needed."
+msgstr "Saisissez un nom d’outil, suivi de @version si nécessaire."
+
+msgid "Enter literal arguments (advanced)"
+msgstr "Saisir les arguments exacts (avancé)"
+
+msgid "Enter one argument per line, including the command name. Spaces within a line are preserved."
+msgstr "Une ligne par argument, commande comprise. Les espaces dans une ligne sont conservés."
+
+msgid "Exact version to use"
+msgstr "Version exacte à utiliser"
+
+msgid "Example to select"
+msgstr "Exemple à sélectionner"
+
+msgid "Execute"
+msgstr "Exécuter"
+
+msgid "Expand "
+msgstr "Déplier "
+
+msgid "Expand dependencies already shown"
+msgstr "Développer aussi les dépendances déjà affichées"
+
+msgid "Explore dependencies"
+msgstr "Explorer les dépendances"
+
+msgid "Export project metadata"
+msgstr "Exporter les données du projet"
+
+msgid "Failed"
+msgstr "Échec"
+
+msgid "Features"
+msgstr "Fonctionnalités"
+
+msgid "Features to enable"
+msgstr "Fonctionnalités à activer"
+
+msgid "Fill in the field"
+msgstr "Renseignez le champ"
+
+msgid "Find an action. Cargo UI shows the options offered by your version of Cargo."
+msgstr "Cherchez ce que vous voulez faire. Cargo UI prépare les réglages de votre version de Cargo."
+
+msgid "Find errors in the code"
+msgstr "Repérer les erreurs dans le code"
+
+msgid "Finds compatible updates and records them in Cargo.lock."
+msgstr "Recherche les nouvelles versions compatibles et met à jour Cargo.lock."
+
+msgid "Finished"
+msgstr "Terminé"
+
+msgid "For example, image"
+msgstr "Par exemple image"
+
+msgid "For example, my-first-project"
+msgstr "Par exemple mon-premier-projet"
+
+msgid "For example, serde"
+msgstr "Par exemple serde"
+
+msgid "Force the operation"
+msgstr "Forcer l’opération"
+
+msgid "Format the code"
+msgstr "Mettre le code en forme"
+
+msgid "Format version"
+msgstr "Version du format"
+
+msgid "Formats Rust source code. Select the check option to report formatting differences."
+msgstr "Applique la mise en forme standard au code Rust. Cochez la vérification pour voir si le format doit changer."
+
+msgid "GPL-3.0 license"
+msgstr "Licence GPL-3.0"
+
+msgid "General Cargo options"
+msgstr "Options générales de Cargo"
+
+msgid "Generate Cargo.lock"
+msgstr "Générer Cargo.lock"
+
+msgid "Generate a build timing report"
+msgstr "Produire un rapport des durées de compilation"
+
+msgid "Generate documentation"
+msgstr "Générer la documentation"
+
+msgid "Generates documentation for your code. Select Open in browser to read it."
+msgstr "Génère les pages de documentation de votre code. Cochez « Ouvrir dans le navigateur » pour les lire."
+
+msgid "Git branch"
+msgstr "Branche Git"
+
+msgid "Git repository URL"
+msgstr "Adresse du dépôt Git"
+
+msgid "Git revision"
+msgstr "Révision Git"
+
+msgid "Git tag"
+msgstr "Étiquette Git"
+
+msgid "Help unavailable."
+msgstr "Aide indisponible."
+
+msgid "Hide a package from the tree"
+msgstr "Masquer un paquet dans l’arbre"
+
+msgid "Include all target types"
+msgstr "Inclure tous les types de cibles"
+
+msgid "Include all workspace packages"
+msgstr "Inclure tous les paquets du projet"
+
+msgid "Include benchmarks"
+msgstr "Inclure les mesures de performance"
+
+msgid "Include binaries"
+msgstr "Inclure les programmes exécutables"
+
+msgid "Include examples"
+msgstr "Inclure les exemples"
+
+msgid "Include local changes not recorded in Git"
+msgstr "Inclure les modifications locales non enregistrées dans Git"
+
+msgid "Include package dependencies"
+msgstr "Inclure les dépendances du paquet"
+
+msgid "Include tests"
+msgstr "Inclure les tests"
+
+msgid "Initialize an existing directory"
+msgstr "Initialiser un dossier existant"
+
+msgid "Input to send to the program"
+msgstr "Réponse à envoyer au programme"
+
+msgid "Inspect a package"
+msgstr "Découvrir un paquet"
+
+msgid "Inspect configuration"
+msgstr "Consulter la configuration"
+
+msgid "Inspects Cargo settings. Some subcommands require nightly Rust."
+msgstr "Examine les réglages Cargo. Certaines sous-commandes exigent une version nightly de Rust."
+
+msgid "Install"
+msgstr "Installer"
+
+msgid "Install Rust"
+msgstr "Installer Rust"
+
+msgid "Install a tool"
+msgstr "Installer un outil"
+
+msgid "Install a tool from crates.io"
+msgstr "Installer un outil depuis crates.io"
+
+msgid "Install version "
+msgstr "Installer la version "
+
+msgid "Installation directory"
+msgstr "Dossier d’installation"
+
+msgid "Installed tools"
+msgstr "Outils installés"
+
+msgid "Interactive terminal"
+msgstr "Terminal interactif"
+
+msgid "Keep versions in Cargo.lock"
+msgstr "Conserver les versions de Cargo.lock"
+
+msgid "Keeps new projects from resolving this version. Existing lockfiles can continue to use it."
+msgstr "Empêche les nouveaux projets de choisir cette version publiée. Les projets qui l’utilisent déjà dans Cargo.lock la conservent."
+
+msgid "Library name, for example serde"
+msgstr "Nom de la bibliothèque, par exemple serde"
+
+msgid "Lint the code"
+msgstr "Repérer les erreurs courantes"
+
+msgid "List owners or enter an account to grant or revoke publishing rights."
+msgstr "Consultez les propriétaires ou indiquez le compte auquel donner ou retirer les droits de publication."
+
+msgid "Local directory"
+msgstr "Dossier local"
+
+msgid "Locate the project file"
+msgstr "Localiser le fichier du projet"
+
+msgid "Make this dependency optional"
+msgstr "Rendre cette bibliothèque facultative"
+
+msgid "Make this dependency required"
+msgstr "Rendre cette bibliothèque obligatoire"
+
+msgid "Make this version available again"
+msgstr "Rendre cette version à nouveau disponible"
+
+msgid "Manage package owners"
+msgstr "Gérer les propriétaires d’un paquet"
+
+msgid "Maximum number of results"
+msgstr "Nombre maximal de résultats"
+
+msgid "Maximum tree depth"
+msgstr "Profondeur maximale de l’arbre"
+
+msgid "Measures the performance of this project’s benchmarks."
+msgstr "Mesure le temps d’exécution des bancs d’essai écrits pour ce projet."
+
+msgid "Name to use in this project"
+msgstr "Nouveau nom dans le projet"
+
+msgid "New project"
+msgstr "Nouveau projet"
+
+msgid "New project name or path"
+msgstr "Nom ou chemin du nouveau projet"
+
+msgid "No Rust toolchains installed."
+msgstr "Aucune version de Rust installée."
+
+msgid "No commands match your search."
+msgstr "Aucune commande ne correspond à cette recherche."
+
+msgid "No optional features"
+msgstr "Aucune fonctionnalité optionnelle"
+
+msgid "No terminal emulator found. You can still use the built-in log."
+msgstr "Aucun émulateur de terminal trouvé. Le journal intégré reste disponible."
+
+msgid "No tools installed. Search for a tool above to get started."
+msgstr "Aucun outil installé. Recherchez un outil ci-dessus pour commencer."
+
+msgid "Number of parallel jobs"
+msgstr "Nombre de tâches en parallèle"
+
+msgid "One value per line."
+msgstr "Une valeur par ligne."
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Open in browser"
+msgstr "Ouvrir dans le navigateur"
+
+msgid "Open new project"
+msgstr "Ouvrir le projet créé"
+
+msgid "Open project"
+msgstr "Ouvrir un projet"
+
+msgid "Open the project’s Cargo.toml file"
+msgstr "Ouvrir le fichier Cargo.toml du projet"
+
+msgid "Opening project…"
+msgstr "Ouverture du projet…"
+
+msgid "Opening the Windows console"
+msgstr "Ouverture de la console Windows"
+
+msgid "Optimize for release"
+msgstr "Optimiser pour la distribution"
+
+msgid "Optional, for example --version"
+msgstr "Facultatif, par exemple --version"
+
+msgid "Output colors"
+msgstr "Couleurs des messages"
+
+msgid "Output format"
+msgstr "Format du résultat"
+
+msgid "Override a Cargo setting"
+msgstr "Remplacer un réglage Cargo"
+
+msgid "Package name"
+msgstr "Nom du paquet"
+
+msgid "Package name, if different from the directory"
+msgstr "Nom du paquet (si différent du dossier)"
+
+msgid "Package to exclude"
+msgstr "Paquet à exclure"
+
+msgid "Package to select"
+msgstr "Paquet à sélectionner"
+
+msgid "Package version"
+msgstr "Version du paquet"
+
+msgid "Passes additional arguments to the compiler or documentation generator."
+msgstr "Transmet des paramètres supplémentaires au compilateur ou au générateur de documentation."
+
+msgid "Path to Cargo.toml"
+msgstr "Chemin du fichier Cargo.toml"
+
+msgid "Program arguments"
+msgstr "Paramètres du programme"
+
+msgid "Program to run"
+msgstr "Programme à lancer"
+
+msgid "Program to select"
+msgstr "Programme à sélectionner"
+
+msgid "Project"
+msgstr "Projet"
+
+msgid "Project actions"
+msgstr "Actions du projet"
+
+msgid "Project file · Cargo.toml"
+msgstr "Fichier du projet · Cargo.toml"
+
+msgid "Project package"
+msgstr "Paquet du projet"
+
+msgid "Project ready"
+msgstr "Projet prêt"
+
+msgid "Publish a package"
+msgstr "Publier un paquet"
+
+msgid "Queued…"
+msgstr "En attente…"
+
+msgid "Read the Cargo manual"
+msgstr "Lire le manuel Cargo"
+
+msgid "Read the manifest (legacy)"
+msgstr "Lire le manifeste (ancien format)"
+
+msgid "Read the original Cargo help"
+msgstr "Lire l’aide originale de Cargo"
+
+msgid "Reading Cargo help…"
+msgstr "Lecture de l’aide de Cargo…"
+
+msgid "Reading dependencies…"
+msgstr "Lecture des dépendances…"
+
+msgid "Reading installed toolchains…"
+msgstr "Lecture des versions installées…"
+
+msgid "Reading installed tools…"
+msgstr "Lecture des outils installés…"
+
+msgid "Reduce output"
+msgstr "Réduire les messages affichés"
+
+msgid "Refresh"
+msgstr "Actualiser"
+
+msgid "Registry access token"
+msgstr "Jeton d’accès au registre"
+
+msgid "Registry index URL"
+msgstr "Adresse de l’index du registre"
+
+msgid "Registry name"
+msgstr "Nom du registre"
+
+msgid "Release"
+msgstr "Optimisé"
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Remove a dependency"
+msgstr "Retirer une dépendance"
+
+msgid "Removes a library from the project’s dependencies."
+msgstr "Retire une bibliothèque de la liste des dépendances du projet."
+
+msgid "Removes the credentials stored locally for the registry."
+msgstr "Supprime les identifiants enregistrés localement pour le registre."
+
+msgid "Removes this package’s installed executables from your computer."
+msgstr "Retire de votre ordinateur les exécutables installés pour ce paquet."
+
+msgid "Removing"
+msgstr "Retrait de"
+
+msgid "Resolves dependency versions and records them in Cargo.lock."
+msgstr "Calcule les versions des dépendances et écrit leur liste dans Cargo.lock."
+
+msgid "Run"
+msgstr "Lancer"
+
+msgid "Run settings"
+msgstr "Exécution"
+
+msgid "Run the program"
+msgstr "Lancer le programme"
+
+msgid "Run the project’s tests"
+msgstr "Exécuter les tests du projet"
+
+msgid "Run the tests"
+msgstr "Lancer les tests"
+
+msgid "Runs the project’s tests and reports which ones passed."
+msgstr "Exécute les vérifications écrites dans le projet et indique lesquelles ont réussi."
+
+msgid "Rust edition"
+msgstr "Édition de Rust"
+
+msgid "Rust error code to explain"
+msgstr "Code d’erreur Rust à expliquer"
+
+msgid "Rust toolchains"
+msgstr "Versions de Rust"
+
+msgid "Rust versions"
+msgstr "Versions Rust"
+
+msgid "Search for a library"
+msgstr "Chercher une bibliothèque"
+
+msgid "Search for an action, such as create, publish, or doc"
+msgstr "Rechercher une action, par exemple créer, publier ou doc"
+
+msgid "Search for libraries in the registry by keyword."
+msgstr "Recherchez des bibliothèques sur le registre avec un mot-clé."
+
+msgid "Search terms"
+msgstr "Mots à rechercher"
+
+msgid "Select the library"
+msgstr "Sélectionner la bibliothèque"
+
+msgid "Send"
+msgstr "Envoyer"
+
+msgid "Send EOF"
+msgstr "Fin de saisie"
+
+msgid "Settings"
+msgstr "Configuration"
+
+msgid "Show a package ID"
+msgstr "Afficher l’identifiant d’un paquet"
+
+msgid "Show all Cargo options"
+msgstr "Afficher toutes les options de Cargo"
+
+msgid "Show help"
+msgstr "Afficher l’aide"
+
+msgid "Show more details"
+msgstr "Afficher plus de détails"
+
+msgid "Show packages with multiple versions"
+msgstr "Afficher les paquets présents en plusieurs versions"
+
+msgid "Show the Cargo version"
+msgstr "Afficher la version de Cargo"
+
+msgid "Show the list"
+msgstr "Afficher la liste"
+
+msgid "Show version"
+msgstr "Afficher la version"
+
+msgid "Show what depends on this package"
+msgstr "Afficher ce qui dépend du paquet"
+
+msgid "Shows a published package’s description, version, and features."
+msgstr "Affiche la description, la version et les fonctionnalités publiées d’un paquet."
+
+msgid "Shows the Cargo version used in the selected directory."
+msgstr "Affiche la version de Cargo utilisée dans le dossier choisi."
+
+msgid "Shows the name, version, and source that identify a package."
+msgstr "Affiche le nom, la version et la provenance qui identifient un paquet."
+
+msgid "Shows the path to the Cargo.toml that Cargo uses in this directory."
+msgstr "Affiche le chemin du fichier Cargo.toml que Cargo utilise dans ce dossier."
+
+msgid "Shows the project’s dependencies as a tree."
+msgstr "Montre les bibliothèques du projet et celles dont elles dépendent, sous forme d’arbre."
+
+msgid "Sign in to a registry"
+msgstr "Se connecter à un registre"
+
+msgid "Sign out of a registry"
+msgstr "Se déconnecter du registre"
+
+msgid "Skip dependencies"
+msgstr "Ignorer les dépendances"
+
+msgid "Skip the verification build"
+msgstr "Ignorer la compilation de vérification"
+
+msgid "Source code"
+msgstr "Code source"
+
+msgid "Start the command, then send the requested token in the masked input field."
+msgstr "Lancez la connexion, puis envoyez le jeton demandé dans le champ masqué du journal."
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Target platform"
+msgstr "Plateforme cible"
+
+msgid "Test"
+msgstr "Tester"
+
+msgid "Test documentation examples"
+msgstr "Tester les exemples de la documentation"
+
+msgid "Test name to select"
+msgstr "Nom du test à sélectionner"
+
+msgid "Test to select"
+msgstr "Test à sélectionner"
+
+msgid "Tests to run"
+msgstr "Tests à lancer"
+
+msgid "The Cargo worker is unavailable."
+msgstr "Le service Cargo est indisponible."
+
+msgid "The Cargo worker stopped. Reopen Cargo UI to continue."
+msgstr "Le service Cargo s’est arrêté. Rouvrez Cargo UI pour continuer."
+
+msgid "The command was sent to the terminal."
+msgstr "La commande a été transmise au terminal."
+
+msgid "This package contains a library."
+msgstr "Ce paquet contient une bibliothèque."
+
+msgid "Tool name, for example ripgrep"
+msgstr "Nom de l’outil, par exemple ripgrep"
+
+msgid "Toolchains available on this computer"
+msgstr "Versions disponibles sur cet ordinateur"
+
+msgid "Tools"
+msgstr "Outils"
+
+msgid "Tools available on this computer"
+msgstr "Outils disponibles sur cet ordinateur"
+
+msgid "Uninstall"
+msgstr "Désinstaller"
+
+msgid "Uninstall a tool"
+msgstr "Désinstaller un outil"
+
+msgid "Update"
+msgstr "Mettre à jour"
+
+msgid "Update all"
+msgstr "Tout mettre à jour"
+
+msgid "Update dependencies"
+msgstr "Mettre à jour les dépendances"
+
+msgid "Updating"
+msgstr "Mise à jour de"
+
+msgid "Uploads a version to the registry so others can use it. Keep the dry run option selected to check the package before publishing."
+msgstr "Envoie une version au registre pour la rendre disponible aux autres. Cochez « Simuler » pour vérifier votre paquet avant publication."
+
+msgid "Use the development profile"
+msgstr "Utiliser le profil de développement"
+
+msgid "Use this option without a value"
+msgstr "Utiliser cette option sans valeur"
+
+msgid "Validate the manifest (legacy)"
+msgstr "Vérifier le manifeste (ancienne commande)"
+
+msgid "Version control system"
+msgstr "Système de gestion de versions"
+
+msgid "View reports"
+msgstr "Consulter les rapports"
+
+msgid "Work offline"
+msgstr "Travailler hors connexion"
+
+msgid "Work offline with locked versions"
+msgstr "Travailler hors connexion avec les versions verrouillées"
+
+msgid "Working directory"
+msgstr "Dossier de travail"
+
+msgid "Working directory missing"
+msgstr "Dossier de travail absent"
+
+msgid "Yank a published version"
+msgstr "Retirer une version de la résolution publique"
+
+msgid "Your first Rust project"
+msgstr "Votre premier projet Rust"
+
+msgid "already shown"
+msgstr "déjà affiché"
+
+msgid "error"
+msgstr "erreur"
+
+msgid "errors"
+msgstr "erreurs"
+
+msgid "installed"
+msgstr "installé"
+
+msgid "running…"
+msgstr "en cours…"
+
+msgid "uninstalled"
+msgstr "désinstallé"
+
+msgid "warning"
+msgstr "avertissement"
+
+msgid "warnings"
+msgstr "avertissements"
+
+msgid "{} installed"
+msgstr "{} installées"

@@ -1,165 +1,134 @@
-name: Build cargo-ui binary
+name: Build Cargo UI packages
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/build_binary.yaml"
+      - ".cargo/config.toml"
+      - "Cargo.*"
+      - "build.rs"
+      - "about.*"
+      - "LICENSE-*"
+      - "packaging/**"
+      - "src/**"
+      - "translations/**"
+      - "ui/**"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
 
 env:
-  SLINT_STYLE: native
+  CARGO_PROFILE_RELEASE_LTO: thin
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 8
 
 jobs:
-  build_windows:
-    runs-on: windows-latest
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            name: deb-amd64
+            format: deb
+          - os: ubuntu-24.04-arm
+            name: deb-arm64
+            format: deb
+          - os: windows-2025
+            name: windows-x64
+            format: nsis
+          - os: macos-15
+            name: macos-arm64
+            format: dmg
+          - os: macos-15-intel
+            name: macos-x64
+            format: dmg
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v3
-      - name: Install latest stable Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v6
         with:
-          toolchain: stable
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v3
-        with:
-          version: 6.5.0
-#      - uses: Swatinem/rust-cache@v1
-      - uses: baptiste0928/cargo-install@v2
-        with:
-          crate: cargo-about
-      - name: Build
-        uses: actions-rs/cargo@v1
-        with:
-            command: build
-            args: --verbose --no-default-features --features slint-backend-qt --release
-      - name: Create artifact directory
+          python-version: "3.13"
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Debian build and packaging tools
+        if: runner.os == 'Linux'
         run: |
-            mkdir pkg
-            cd pkg
-            mkdir cargo-ui
-            cd cargo-ui
-            cp ..\..\target/release/cargo-ui.exe ./
-            cp ..\..\..\Qt\6.5.0\msvc2019_64\bin/Qt6Core.dll ./
-            cp ..\..\..\Qt\6.5.0\msvc2019_64\bin/Qt6Gui.dll ./
-            cp ..\..\..\Qt\6.5.0\msvc2019_64\bin/Qt6Widgets.dll ./
-            cp ..\..\..\Qt\6.5.0\msvc2019_64\bin/Qt6Svg.dll ./
-            mkdir .\plugins\platforms
-            cp ..\..\..\Qt\6.5.0\msvc2019_64\plugins\platforms\qwindows.dll ./plugins/platforms
-            mkdir .\plugins\styles
-            cp ..\..\..\Qt\6.5.0\msvc2019_64\plugins\styles\qwindowsvistastyle.dll ./plugins/styles
-            mkdir .\plugins\imageformats
-            cp ..\..\..\Qt\6.5.0\msvc2019_64\plugins\imageformats\qsvg.dll ./plugins/imageformats
-            mkdir 3rdparty-licenses
-            cd ..
-            cd ..
-            cp ~/.cargo/registry/src/index.crates.io-6f17d22bba15001f/i-slint-backend-qt-1.*/LICENSE.QT pkg/cargo-ui/3rdparty-licenses/
-            cp ~/.cargo/registry/src/index.crates.io-6f17d22bba15001f/i-slint-backend-qt-1.*/QtThirdPartySoftware_Listing.txt pkg/cargo-ui/3rdparty-licenses/
-            cp ../LICENSE-* pkg/cargo-ui/3rdparty-licenses/
-            cargo about generate about.hbs -o pkg/cargo-ui/3rdparty-licenses/index.html
-      - name: Upload artifact
-        uses: actions/upload-artifact@v3
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev dpkg-dev
+      - name: Install Windows installer compiler
+        if: runner.os == 'Windows'
+        run: choco install nsis nasm -y --no-progress
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo dist --format ${{ matrix.format }}
+      - uses: actions/upload-artifact@v7
         with:
-            name: cargo-ui-windows
-            path: |
-                pkg
+          name: cargo-ui-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
 
-  build_linux:
-    runs-on: ubuntu-20.04
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:44
     steps:
-      - uses: actions/checkout@v3
-      - name: Install Linux Dependencies
-        run: sudo apt-get install libfontconfig1-dev
-      - name: Install latest stable Rust
-        uses: dtolnay/rust-toolchain@stable
+      - run: dnf install -y git gcc gcc-c++ make cmake pkgconf-pkg-config curl python3 rpm-build fontconfig-devel wayland-devel libxkbcommon-devel
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo dist --format rpm
+      - uses: actions/upload-artifact@v7
         with:
-          toolchain: stable
-      - name: Cache Qt
-        id: cache-qt
-        uses: actions/cache@v3
-        with:
-          path: ~/work/cargo-ui/Qt
-          key: ${{ runner.os }}-${{ github.job }}-Qt
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v3
-        with:
-          version: 5.15.2
-          cached: ${{ steps.cache-qt.outputs.cache-hit }}
-#      - uses: Swatinem/rust-cache@v1
-      - uses: baptiste0928/cargo-install@v2
-        with:
-          crate: cargo-about
-      - name: Build
-        uses: actions-rs/cargo@v1
-        with:
-            command: build
-            args: --verbose --no-default-features --features slint-backend-qt --release
-      - name: Create artifact directory
-        run: |
-            mkdir -p cargo-ui/3rdparty-licenses
-            cp ./target/release/cargo-ui ./cargo-ui/
-            cp ~/.cargo/registry/src/index.crates.io-6f17d22bba15001f/i-slint-backend-qt-1.*/LICENSE.QT ~/.cargo/registry/src/index.crates.io-6f17d22bba15001f/i-slint-backend-qt-1.*/QtThirdPartySoftware_Listing.txt cargo-ui/3rdparty-licenses/
-            cp ./LICENSE-* cargo-ui/3rdparty-licenses/
-            cargo about generate about.hbs -o cargo-ui/3rdparty-licenses/index.html
-      - name: Tar artifacts to preserve permissions
-        run: tar czvf cargo-ui-linux.tar.gz cargo-ui
-      - name: Upload artifact
-        uses: actions/upload-artifact@v3
-        with:
-            name: cargo-ui-linux
-            path: cargo-ui-linux.tar.gz
+          name: cargo-ui-fedora-x86_64
+          path: dist/*.rpm
+          if-no-files-found: error
 
-  build_macos:
-    runs-on: macOS-11
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
     steps:
-      - uses: actions/checkout@v3
-      - name: Install latest stable Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: stable
-          target: x86_64-apple-darwin
-      - name: Cache Qt
-        id: cache-qt
-        uses: actions/cache@v3
-        with:
-          path: ~/work/cargo-ui/Qt
-          key: ${{ runner.os }}-${{ github.job }}-Qt
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v3
-        with:
-          version: 6.5.0
-          cached: ${{ steps.cache-qt.outputs.cache-hit }}
-#      - uses: Swatinem/rust-cache@v1
-      - uses: baptiste0928/cargo-install@v2
-        with:
-          crate: cargo-about
-      - name: Build x86_64
-        uses: actions-rs/cargo@v1
-        with:
-            command: build
-            args: --verbose --target x86_64-apple-darwin --no-default-features --features slint-backend-qt --release
-# aarch64 doesn't cross-build because an aarch64 build of openssl can't be found
-#      - name: Build aarch64
-#        uses: actions-rs/cargo@v1
-#        with:
-#            command: build
-#            args: --verbose --target aarch64-apple-darwin --no-default-features --features slint-backend-qt --release
-#            lipo -create -output bin/cargo-ui target/x86_64-apple-darwin/release/cargo-ui target/aarch64-apple-darwin/release/cargo-ui
-      - name: Create artifact directory
+      - run: pacman -Syu --noconfirm --needed git rustup python cmake fontconfig wayland libxkbcommon
+      - uses: actions/checkout@v7
+      - name: Package as an unprivileged user
+        shell: bash
         run: |
-            mkdir -p cargo-ui/3rdparty-licenses
-            cd cargo-ui
-            cp ../target/x86_64-apple-darwin/release/cargo-ui .
-            install_name_tool -add_rpath @executable_path/. ./cargo-ui
-            cp -a ~/work/cargo-ui/Qt/6.5.0/macos/lib/QtCore.framework ./
-            cp -a ~/work/cargo-ui/Qt/6.5.0/macos/lib/QtGui.framework ./
-            cp -a ~/work/cargo-ui/Qt/6.5.0/macos/lib/QtWidgets.framework ./
-            cp -a ~/work/cargo-ui/Qt/6.5.0/macos/lib/QtDBus.framework ./
-            mkdir -p ./plugins/platforms
-            cp -a ~/work/cargo-ui/Qt/6.5.0/macos/plugins/platforms/libqcocoa.dylib ./plugins/platforms
-            cd ..
-            cp ~/.cargo/registry/src/index.crates.io-6f17d22bba15001f/i-slint-backend-qt-1.*/LICENSE.QT ~/.cargo/registry/src/index.crates.io-6f17d22bba15001f/i-slint-backend-qt-1.*/QtThirdPartySoftware_Listing.txt cargo-ui/3rdparty-licenses/
-            cp ./LICENSE-* cargo-ui/3rdparty-licenses/
-            cargo about generate about.hbs -o cargo-ui/3rdparty-licenses/index.html
-      - name: Tar artifacts to preserve permissions
-        run: tar czvf cargo-ui-macos.tar.gz cargo-ui
-      - name: Upload artifact
-        uses: actions/upload-artifact@v3
+          useradd --create-home builder
+          chown -R builder:builder .
+          runuser -u builder -- bash -c '
+            set -eu
+            export PATH="$HOME/.cargo/bin:$PATH"
+            rustup default stable
+            cargo install cargo-about --version 0.9.3 --locked --features cli
+            cargo dist --format arch
+          '
+      - uses: actions/upload-artifact@v7
         with:
-            name: cargo-ui-macos
-            path: cargo-ui-macos.tar.gz
+          name: cargo-ui-arch-x86_64
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
+  freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.5"
+          mem: 6144
+          cpu: 4
+          sync: rsync
+          prepare: |
+            pkg install -y rust python3 cmake pkgconf fontconfig libxkbcommon wayland libX11 libXcursor libXi libXrandr libxcb hicolor-icon-theme
+          run: |
+            set -eu
+            export PATH="$HOME/.cargo/bin:$PATH"
+            export CARGO_TARGET_DIR=/tmp/cargo-ui-target
+            cargo install cargo-about --version 0.9.3 --locked --features cli
+            cargo dist --format freebsd
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cargo-ui-freebsd-amd64
+          path: dist/*.pkg
+          if-no-files-found: error
